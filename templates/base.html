@@ -43,6 +43,64 @@
 
 <body class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900">
 
+    <!-- NAVBAR -->
+    {% with url_name=request.resolver_match.url_name %}
+    <header class="bg-brand text-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+
+            <!-- Logo -->
+            <a href="{% url 'home' %}"
+               class="font-heading text-2xl font-bold">
+                QuiX
+            </a>
+
+            <!-- Menu -->
+            <nav class="hidden md:flex items-center gap-8 text-sm">
+                <a href="{% url 'home' %}"
+                   class="{% if url_name == 'home' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                    Início
+                </a>
+
+                <a href="{% url 'home' %}#sobre"
+                   class="text-white/80 hover:text-white">
+                    Sobre
+                </a>
+
+                <a href="{% url 'home' %}#funcionalidades"
+                   class="text-white/80 hover:text-white">
+                    Funcionalidades
+                </a>
+            </nav>
+
+            <!-- Login -->
+            <div class="flex items-center gap-3">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'perfil' %}"
+                       class="px-4 py-2 font-medium {% if url_name == 'perfil' %}underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                        Meu perfil
+                    </a>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="bg-white text-brand-dark font-semibold px-5 py-2 rounded-lg hover:bg-brand-light transition"
+                                type="submit">
+                            Sair
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}"
+                       class="px-4 py-2 font-medium text-white/80 hover:text-white">
+                        Entrar
+                    </a>
+                    <a href="{% url 'login' %}"
+                       class="bg-white text-brand-dark font-semibold px-5 py-2 rounded-lg hover:bg-brand-light transition">
+                        Acesso da equipe
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    {% endwith %}
+
     <main class="flex-1">
         {% block content %}{% endblock %}
     </main>
