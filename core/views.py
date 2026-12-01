@@ -5,8 +5,9 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponseForbidden, JsonResponse
+from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
@@ -14,9 +15,16 @@ from google.auth.exceptions import GoogleAuthError
 
 from .access import get_or_create_profile, is_developer, is_mentor
 from .authentication import verify_google_credential
-from .decorators import developer_required, mentor_required
+from .decorators import aluna_required, developer_required, mentor_required
 from .forms import AlunaForm, LocalLoginForm, FaseForm, PerguntaForm
-from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz
+from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz, Tentativa
+from .quiz_aluna import (
+    RespostasInvalidas,
+    fases_da_aluna,
+    nota_percentual,
+    quizzes_visiveis,
+    registrar_tentativa,
+)
 from .resultados import (
     consultar_resultados_mentora,
     historico_aluna,
@@ -161,7 +169,11 @@ def aluna_dashboard(request):
     if is_mentor(request.user):
         return redirect("admin_alunas")
     resumo = resumo_desempenho_aluna(request.user)
-    return render(request, "core/aluna.html", {"resumo": resumo})
+    return render(
+        request,
+        "core/aluna.html",
+        {"resumo": resumo, "fases": fases_da_aluna(request.user)},
+    )
 
 @developer_required
 def aluna_historico(request):
@@ -429,6 +441,133 @@ def pergunta_editar(request, pergunta_id):
 def pergunta_remover(request, pergunta_id):
     pergunta = get_object_or_404(Pergunta, pk=pergunta_id)
     quiz_id = pergunta.quiz_id
-    pergunta.delete()  # as alternativas saem junto (on_delete=CASCADE)
+    pergunta.delete()  
     messages.success(request, "Pergunta removida.")
     return redirect("quiz_editar", quiz_id=quiz_id)
+
+
+#area da aluna daqui pra baixo
+
+@aluna_required
+def fase_aluna(request, fase_id):
+    fases = [item for item in fases_da_aluna(request.user) if item["fase"].id == fase_id]
+    if not fases:
+        raise Http404("Fase não encontrada.")
+    return render(request, "core/aluna/fase.html", {"item": fases[0]})
+
+
+def _quiz_da_aluna(request, quiz_id):
+    return get_object_or_404(
+        quizzes_visiveis(request.user)
+        .select_related("fase")
+        .prefetch_related("perguntas__alternativas"),
+        pk=quiz_id,
+    )
+
+
+@aluna_required
+def quiz_responder(request, quiz_id):
+    quiz = _quiz_da_aluna(request, quiz_id)
+    ja_respondeu = Tentativa.objects.filter(aluna=request.user, quiz=quiz).exists()
+    return render(
+        request,
+        "core/aluna/responder.html",
+        {"quiz": quiz, "perguntas": quiz.perguntas.all(), "ja_respondeu": ja_respondeu},
+    )
+
+
+@aluna_required
+def api_tentativas(request, quiz_id):
+    quiz = _quiz_da_aluna(request, quiz_id)
+    eh_json = request.content_type == "application/json"
+
+    if request.method == "GET":
+        tentativas = Tentativa.objects.filter(aluna=request.user, quiz=quiz)
+        return JsonResponse(
+            {
+                "tentativas": [
+                    {
+                        "id": t.id,
+                        "acertos": t.acertos,
+                        "total": t.total,
+                        "nota_percentual": nota_percentual(t),
+                        "oficial": t.oficial,
+                        "criada_em": t.criada_em.isoformat(),
+                    }
+                    for t in tentativas
+                ]
+            }
+        )
+    if request.method != "POST":
+        return JsonResponse({"error": "method_not_allowed"}, status=405)
+
+    try:
+        if eh_json:
+            dados = json.loads(request.body).get("respostas", {})
+            respostas = {int(p): int(a) for p, a in dados.items()}
+        else:
+            respostas = {
+                int(campo.removeprefix("pergunta_")): int(valor)
+                for campo, valor in request.POST.items()
+                if campo.startswith("pergunta_") and valor.isdigit()
+            }
+        tentativa = registrar_tentativa(request.user, quiz, respostas)
+    except (json.JSONDecodeError, AttributeError, TypeError, ValueError) as erro:
+        mensagem = str(erro) if isinstance(erro, RespostasInvalidas) else "Respostas inválidas."
+        if eh_json:
+            return JsonResponse({"error": "respostas_invalidas", "detalhe": mensagem}, status=400)
+        messages.error(request, mensagem)
+        return redirect("quiz_responder", quiz_id=quiz.id)
+
+    if eh_json:
+        return JsonResponse(
+            {
+                "id": tentativa.id,
+                "acertos": tentativa.acertos,
+                "total": tentativa.total,
+                "nota_percentual": nota_percentual(tentativa),
+                "oficial": tentativa.oficial,
+            },
+            status=201,
+        )
+    return redirect(f"{reverse('quiz_resultado', args=[quiz.id])}?tentativa={tentativa.id}")
+
+
+@aluna_required
+def quiz_resultado(request, quiz_id):
+    quiz = _quiz_da_aluna(request, quiz_id)
+    tentativas = Tentativa.objects.filter(aluna=request.user, quiz=quiz)
+    tentativa_id = request.GET.get("tentativa")
+    tentativa = (
+        get_object_or_404(tentativas, pk=tentativa_id)
+        if tentativa_id and tentativa_id.isdigit()
+        else tentativas.first()
+    )
+    if tentativa is None:
+        return redirect("quiz_responder", quiz_id=quiz.id)
+
+    escolhidas = {r.pergunta_id: r.alternativa_id for r in tentativa.respostas.all()}
+    correcao = [
+        {
+            "pergunta": pergunta,
+            "escolhida_id": escolhidas.get(pergunta.id),
+            "acertou": any(
+                a.correta and a.id == escolhidas.get(pergunta.id) for a in pergunta.alternativas.all()
+            ),
+        }
+        for pergunta in quiz.perguntas.all()
+    ]
+    oficial = tentativas.filter(oficial=True).first()
+    return render(
+        request,
+        "core/aluna/resultado.html",
+        {
+            "quiz": quiz,
+            "tentativa": tentativa,
+            "nota": nota_percentual(tentativa),
+            "oficial": oficial,
+            "nota_oficial": nota_percentual(oficial),
+            "total_tentativas": tentativas.count(),
+            "correcao": correcao,
+        },
+    )

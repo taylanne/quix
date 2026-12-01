@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz {{ quiz.get_tipo_display|lower }} · Fase {{ quiz.fase.numero }} · QuiX{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-6 py-10">
+
+    <a href="{% url 'fase_aluna' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
+
+    <div class="mt-4 mb-6">
+        <p class="text-sm font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · {{ quiz.fase.nome }}</p>
+        <h1 class="font-heading text-3xl font-bold">Quiz {{ quiz.get_tipo_display|lower }}</h1>
+        {% if ja_respondeu %}
+            <p class="mt-2 rounded-lg bg-brand-light px-4 py-2 text-sm text-brand-dark">
+                Você já respondeu este quiz. Esta tentativa é para treino e não muda sua nota oficial.
+            </p>
+        {% endif %}
+    </div>
+
+    {% for mensagem in messages %}
+        <p class="mb-6 rounded-lg bg-accent-light px-4 py-3 text-accent-dark font-medium">{{ mensagem }}</p>
+    {% endfor %}
+
+    <!-- Barra de progresso -->
+    <div class="mb-6">
+        <div class="flex justify-between text-sm text-gray-600 mb-1">
+            <span id="progresso-texto">Pergunta 1 de {{ perguntas|length }}</span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-gray-200 overflow-hidden">
+            <div id="progresso-barra" class="h-full bg-brand transition-all" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'api_tentativas' quiz.id %}" id="form-quiz">
+        {% csrf_token %}
+
+        {% for pergunta in perguntas %}
+            <fieldset class="pergunta bg-white border rounded-xl p-6 shadow-sm mb-4" data-indice="{{ forloop.counter0 }}">
+                <legend class="sr-only">Pergunta {{ forloop.counter }}</legend>
+                <p class="text-sm font-semibold text-brand-dark">Pergunta {{ forloop.counter }}</p>
+                <p class="mt-1 text-lg font-medium">{{ pergunta.enunciado|linebreaksbr }}</p>
+
+                {% if pergunta.imagem %}
+                    <img src="{{ pergunta.imagem.url }}" alt="Imagem da pergunta {{ forloop.counter }}"
+                         class="mt-4 max-h-72 rounded-lg border">
+                {% endif %}
+
+                <div class="mt-4 space-y-2">
+                    {% for alternativa in pergunta.alternativas.all %}
+                        <label class="flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer hover:bg-brand-light has-[:checked]:border-brand has-[:checked]:bg-brand-light">
+                            <input type="radio" name="pergunta_{{ pergunta.id }}" value="{{ alternativa.id }}"
+                                   class="h-4 w-4 accent-brand" required>
+                            <span>{{ alternativa.texto }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endfor %}
+
+        <div class="flex items-center justify-between mt-6">
+            <button type="button" id="btn-anterior"
+                    class="hidden border border-brand text-brand-dark px-5 py-2 rounded-lg font-medium hover:bg-brand-light transition">
+                Anterior
+            </button>
+            <span></span>
+            <button type="button" id="btn-proxima"
+                    class="hidden bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition disabled:opacity-50 disabled:cursor-not-allowed">
+                Próxima
+            </button>
+            <button type="submit" id="btn-enviar"
+                    class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition disabled:opacity-50 disabled:cursor-not-allowed">
+                Enviar respostas
+            </button>
+        </div>
+    </form>
+
+</div>
+
+<script>
+    // Mostra uma pergunta por vez. Sem JavaScript, todas aparecem juntas e o formulário funciona igual.
+    (function () {
+        const perguntas = Array.from(document.querySelectorAll(".pergunta"));
+        const total = perguntas.length;
+        const anterior = document.getElementById("btn-anterior");
+        const proxima = document.getElementById("btn-proxima");
+        const enviar = document.getElementById("btn-enviar");
+        const barra = document.getElementById("progresso-barra");
+        const texto = document.getElementById("progresso-texto");
+        let atual = 0;
+
+        const respondida = (i) => perguntas[i].querySelector("input:checked") !== null;
+
+        function mostrar() {
+            perguntas.forEach((p, i) => p.classList.toggle("hidden", i !== atual));
+            const ultima = atual === total - 1;
+            anterior.classList.toggle("hidden", atual === 0);
+            proxima.classList.toggle("hidden", ultima);
+            enviar.classList.toggle("hidden", !ultima);
+            proxima.disabled = !respondida(atual);
+            enviar.disabled = !respondida(atual);
+            texto.textContent = `Pergunta ${atual + 1} de ${total}`;
+            const feitas = perguntas.filter((_, i) => respondida(i)).length;
+            barra.style.width = `${Math.round((feitas / total) * 100)}%`;
+        }
+
+        perguntas.forEach((p) => p.addEventListener("change", mostrar));
+        proxima.addEventListener("click", () => { if (respondida(atual)) { atual++; mostrar(); } });
+        anterior.addEventListener("click", () => { atual--; mostrar(); });
+        mostrar();
+    })();
+</script>
+{% endblock %}

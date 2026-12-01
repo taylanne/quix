@@ -29,6 +29,10 @@ urlpatterns = [
     path("admin/perguntas/<int:pergunta_id>/editar", views.pergunta_editar, name="pergunta_editar"),
     path("admin/perguntas/<int:pergunta_id>/remover", views.pergunta_remover, name="pergunta_remover"),
     path("api/resultados", views.api_resultados, name="api_resultados"),
+    path("fases/<int:fase_id>", views.fase_aluna, name="fase_aluna"),
+    path("quiz/<int:quiz_id>", views.quiz_responder, name="quiz_responder"),
+    path("quiz/<int:quiz_id>/resultado", views.quiz_resultado, name="quiz_resultado"),
+    path("api/quizzes/<int:quiz_id>/tentativas", views.api_tentativas, name="api_tentativas"),
     path("", views.home, name="home"),
 ]
 
