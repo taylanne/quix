@@ -1,0 +1,25 @@
+<section class="mt-10">
+    <h2 class="text-2xl font-bold">Fases da Jornada</h2>
+
+    {% if fases %}
+        <div class="mt-4 space-y-3">
+            {% for item in fases %}
+                <a href="{% url 'fase_aluna' item.fase.id %}"
+                   class="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-green-700">
+                    <p class="text-sm font-semibold text-green-700">Fase {{ item.fase.numero }}</p>
+                    <p class="text-lg font-bold">{{ item.fase.nome }}</p>
+                    <p class="mt-2 text-sm text-gray-600">
+                        {% for q in item.quizzes %}
+                            Quiz {{ q.quiz.get_tipo_display|lower }}:
+                            {% if q.nota_oficial %}respondido ✓{% else %}a fazer{% endif %}{% if not forloop.last %} · {% endif %}
+                        {% endfor %}
+                    </p>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="mt-4 rounded-xl border bg-white p-6 text-gray-600">
+            Ainda não há quizzes disponíveis. Eles aparecem aqui quando forem liberados para a sua turma.
+        </p>
+    {% endif %}
+</section>
