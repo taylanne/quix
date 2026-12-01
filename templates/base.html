@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}QuiX{% endblock %}</title>
+
+    <!-- Fontes do Código X: Inter (texto) e Cardo (títulos) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Identidade visual do Código X disponível como classes do Tailwind:
+        // bg-brand, text-brand, hover:bg-brand-dark, bg-accent, font-heading...
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            light: "#E6F7F6",
+                            DEFAULT: "#0BB4AA",
+                            dark: "#08877F",
+                        },
+                        accent: {
+                            light: "#FDECEA",
+                            DEFAULT: "#F15F4E",
+                            dark: "#D9412F",
+                        },
+                    },
+                    fontFamily: {
+                        sans: ["Inter", "sans-serif"],
+                        heading: ["Cardo", "serif"],
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+
+<body class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900">
+
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t bg-white">
+        <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col items-center gap-4 text-center
+                    md:flex-row md:justify-between md:text-left">
+            <a href="https://codigox.ong.br/" target="_blank" rel="noopener">
+                <img src="https://codigox.ong.br/wp-content/uploads/2023/10/cropped-logo-Codigo-X-1-2-300x80.png"
+                     alt="Código X" class="h-10 w-auto">
+            </a>
+            <p class="text-sm text-gray-600">
+                QuiX é um projeto feito para a disciplina de Programação Web.
+            </p>
+        </div>
+    </footer>
+
+</body>
+</html>
