@@ -1,0 +1,46 @@
+{% csrf_token %}
+
+{% if form.non_field_errors %}
+    <p class="text-accent-dark text-sm">{{ form.non_field_errors|join:" " }}</p>
+{% endif %}
+
+<div>
+    <label for="{{ form.enunciado.id_for_label }}" class="block font-medium mb-1">{{ form.enunciado.label }}</label>
+    {{ form.enunciado }}
+    {% for erro in form.enunciado.errors %}<p class="text-accent-dark text-sm mt-1">{{ erro }}</p>{% endfor %}
+</div>
+
+<div>
+    <label for="{{ form.imagem.id_for_label }}" class="block font-medium mb-1">{{ form.imagem.label }}</label>
+    {% if pergunta.imagem %}
+        <img src="{{ pergunta.imagem.url }}" alt="Imagem atual da pergunta" class="max-h-48 rounded-lg border mb-2">
+        <label class="flex items-center gap-2 text-sm text-gray-600 mb-2">
+            {{ form.remover_imagem }} {{ form.remover_imagem.label }}
+        </label>
+    {% endif %}
+    <input type="file" name="imagem" id="{{ form.imagem.id_for_label }}" accept="image/*"
+           class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-light file:px-4 file:py-2 file:font-medium file:text-brand-dark">
+    <p class="text-gray-500 text-xs mt-1">{{ form.imagem.help_text }}</p>
+    {% for erro in form.imagem.errors %}<p class="text-accent-dark text-sm mt-1">{{ erro }}</p>{% endfor %}
+</div>
+
+<fieldset class="space-y-3">
+    <legend class="font-medium mb-1">Alternativas <span class="text-gray-500 text-sm font-normal">(marque a correta; C e D são opcionais)</span></legend>
+    {% for campo in form %}
+        {% if campo.name|slice:":12" == "alternativa_" %}
+            {% with letra=campo.name|slice:"12:"|upper %}
+                <div class="flex items-center gap-3">
+                    <input type="radio" name="correta" value="{{ letra }}" id="correta_{{ letra }}"
+                           class="h-4 w-4 accent-brand"
+                           {% if form.correta.value == letra %}checked{% endif %}>
+                    <label for="correta_{{ letra }}" class="w-5 font-semibold text-brand-dark">{{ letra }}</label>
+                    <div class="flex-1">
+                        {{ campo }}
+                        {% for erro in campo.errors %}<p class="text-accent-dark text-sm mt-1">{{ erro }}</p>{% endfor %}
+                    </div>
+                </div>
+            {% endwith %}
+        {% endif %}
+    {% endfor %}
+    {% for erro in form.correta.errors %}<p class="text-accent-dark text-sm">{{ erro }}</p>{% endfor %}
+</fieldset>

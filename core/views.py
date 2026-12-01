@@ -15,8 +15,8 @@ from google.auth.exceptions import GoogleAuthError
 from .access import get_or_create_profile, is_developer, is_mentor
 from .authentication import verify_google_credential
 from .decorators import developer_required, mentor_required
-from .forms import AlunaForm, LocalLoginForm
-from .models import Fase, PerfilUsuario, Quiz
+from .forms import AlunaForm, LocalLoginForm, FaseForm, PerguntaForm
+from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz
 from .resultados import (
     consultar_resultados_mentora,
     historico_aluna,
@@ -317,3 +317,118 @@ def api_resultados(request):
         r["criada_em"] = r["criada_em"].isoformat()
 
     return JsonResponse({"resultados": resultados})
+
+
+
+@mentor_required
+def fase_lista(request):
+    fases = Fase.objects.prefetch_related("quizzes")
+    return render(request, "core/admin/fases/lista.html", {"fases": fases})
+
+
+@mentor_required
+def fase_nova(request):
+    if request.method == "POST":
+        form = FaseForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("fase_lista")
+    else:
+        form = FaseForm()
+    return render(request, "core/admin/fases/form.html", {"form": form, "titulo": "Nova fase"})
+
+
+@mentor_required
+def fase_detalhe(request, fase_id):
+    fase = get_object_or_404(Fase.objects.prefetch_related("quizzes__perguntas"), pk=fase_id)
+    return render(request, "core/admin/fases/detalhe.html", {"fase": fase})
+
+
+@mentor_required
+def fase_editar(request, fase_id):
+    fase = get_object_or_404(Fase, pk=fase_id)
+    if request.method == "POST":
+        form = FaseForm(request.POST, instance=fase)
+        if form.is_valid():
+            form.save()
+            return redirect("fase_detalhe", fase_id=fase.id)
+    else:
+        form = FaseForm(instance=fase)
+    return render(request, "core/admin/fases/form.html", {"form": form, "fase": fase, "titulo": "Editar fase"})
+
+
+@mentor_required
+@require_POST
+def fase_remover(request, fase_id):
+    fase = get_object_or_404(Fase, pk=fase_id)
+    fase.delete()  # os dois quizzes e as perguntas saem junto (on_delete=CASCADE)
+    return redirect("fase_lista")
+
+
+
+def _salvar_pergunta(form, quiz, pergunta=None):
+    """Cria ou atualiza a pergunta e troca as alternativas pelas do formulário."""
+    with transaction.atomic():
+        if pergunta is None:
+            pergunta = Pergunta(quiz=quiz, ordem=quiz.perguntas.count() + 1)
+        pergunta.enunciado = form.cleaned_data["enunciado"]
+        if form.cleaned_data.get("imagem"):
+            pergunta.imagem = form.cleaned_data["imagem"]
+        elif form.cleaned_data.get("remover_imagem"):
+            pergunta.imagem = None
+        pergunta.save()
+
+        pergunta.alternativas.all().delete()
+        Alternativa.objects.bulk_create(
+            Alternativa(pergunta=pergunta, texto=texto, correta=correta)
+            for texto, correta in form.alternativas()
+        )
+    return pergunta
+
+
+@mentor_required
+def quiz_editar(request, quiz_id):
+    quiz = get_object_or_404(
+        Quiz.objects.select_related("fase").prefetch_related("perguntas__alternativas"),
+        pk=quiz_id,
+    )
+    if request.method == "POST":
+        form = PerguntaForm(request.POST, request.FILES)
+        if form.is_valid():
+            _salvar_pergunta(form, quiz)
+            messages.success(request, "Pergunta adicionada.")
+            return redirect("quiz_editar", quiz_id=quiz.id)
+    else:
+        form = PerguntaForm()
+    return render(request, "core/admin/quizzes/editar.html", {"quiz": quiz, "form": form})
+
+
+@mentor_required
+def pergunta_editar(request, pergunta_id):
+    pergunta = get_object_or_404(
+        Pergunta.objects.select_related("quiz__fase").prefetch_related("alternativas"),
+        pk=pergunta_id,
+    )
+    if request.method == "POST":
+        form = PerguntaForm(request.POST, request.FILES)
+        if form.is_valid():
+            _salvar_pergunta(form, pergunta.quiz, pergunta)
+            messages.success(request, "Pergunta atualizada.")
+            return redirect("quiz_editar", quiz_id=pergunta.quiz_id)
+    else:
+        form = PerguntaForm(initial=PerguntaForm.dados_iniciais(pergunta))
+    return render(
+        request,
+        "core/admin/quizzes/pergunta_form.html",
+        {"pergunta": pergunta, "quiz": pergunta.quiz, "form": form},
+    )
+
+
+@mentor_required
+@require_POST
+def pergunta_remover(request, pergunta_id):
+    pergunta = get_object_or_404(Pergunta, pk=pergunta_id)
+    quiz_id = pergunta.quiz_id
+    pergunta.delete()  # as alternativas saem junto (on_delete=CASCADE)
+    messages.success(request, "Pergunta removida.")
+    return redirect("quiz_editar", quiz_id=quiz_id)

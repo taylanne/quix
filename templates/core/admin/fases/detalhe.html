@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Fase {{ fase.numero }} · QuiX{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-6 py-10">
+
+    <a href="{% url 'fase_lista' %}" class="text-brand-dark font-medium hover:underline">← Voltar para as fases</a>
+
+    <div class="mt-4 mb-8 flex items-start justify-between gap-4">
+        <div>
+            <p class="text-sm font-semibold text-brand-dark">Fase {{ fase.numero }}</p>
+            <h1 class="font-heading text-3xl font-bold">{{ fase.nome }}</h1>
+            {% if fase.descricao %}
+                <p class="text-gray-600 mt-2">{{ fase.descricao }}</p>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="{% url 'fase_editar' fase.id %}"
+               class="border border-brand text-brand-dark px-4 py-2 rounded-lg font-medium hover:bg-brand-light transition">
+                Editar
+            </a>
+            <form method="post" action="{% url 'fase_remover' fase.id %}"
+                  onsubmit="return confirm('Remover a fase {{ fase.numero }}? Os dois quizzes e todas as perguntas também serão apagados.');">
+                {% csrf_token %}
+                <button type="submit"
+                        class="bg-accent text-white px-4 py-2 rounded-lg font-medium hover:bg-accent-dark transition">
+                    Remover
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="text-xl font-bold mb-4">Quizzes</h2>
+
+    <div class="grid gap-4 md:grid-cols-2">
+        {% for quiz in fase.quizzes.all %}
+            <div class="bg-white border rounded-xl p-5 shadow-sm">
+                <p class="text-sm font-semibold text-brand-dark">Quiz {{ quiz.get_tipo_display|lower }}</p>
+                <p class="text-gray-600 mt-1">
+                    {% with total=quiz.perguntas.all|length %}
+                        {% if total %}
+                            {{ total }} pergunta{{ total|pluralize }}
+                        {% else %}
+                            Nenhuma pergunta ainda
+                        {% endif %}
+                    {% endwith %}
+                </p>
+                <a href="{% url 'quiz_editar' quiz.id %}"
+                   class="inline-block mt-4 bg-brand text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+                    Editar perguntas
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

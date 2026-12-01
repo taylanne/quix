@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import path
 
 from core import views
@@ -18,6 +20,18 @@ urlpatterns = [
     path("aluna", views.aluna_dashboard, name="aluna_dashboard"),
     path("historico", views.aluna_historico, name="historico"),
     path("admin/resultados", views.admin_resultados, name="admin_resultados"),
+    path("admin/fases", views.fase_lista, name="fase_lista"),
+    path("admin/fases/nova", views.fase_nova, name="fase_nova"),
+    path("admin/fases/<int:fase_id>", views.fase_detalhe, name="fase_detalhe"),
+    path("admin/fases/<int:fase_id>/editar", views.fase_editar, name="fase_editar"),
+    path("admin/fases/<int:fase_id>/remover", views.fase_remover, name="fase_remover"),
+    path("admin/quizzes/<int:quiz_id>/editar", views.quiz_editar, name="quiz_editar"),
+    path("admin/perguntas/<int:pergunta_id>/editar", views.pergunta_editar, name="pergunta_editar"),
+    path("admin/perguntas/<int:pergunta_id>/remover", views.pergunta_remover, name="pergunta_remover"),
     path("api/resultados", views.api_resultados, name="api_resultados"),
     path("", views.home, name="home"),
 ]
+
+# Em desenvolvimento, o próprio Django serve as imagens enviadas nas perguntas
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
