@@ -336,3 +336,9 @@ def fase_nova(request):
     else:
         form = FaseForm()
     return render(request, "core/admin/fases/form.html", {"form": form})
+
+
+@mentor_required
+def fase_detalhe(request, fase_id):
+    fase = get_object_or_404(Fase.objects.prefetch_related("quizzes__perguntas"), pk=fase_id)
+    return render(request, "core/admin/fases/detalhe.html", {"fase": fase})

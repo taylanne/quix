@@ -20,6 +20,7 @@ urlpatterns = [
     path("admin/resultados", views.admin_resultados, name="admin_resultados"),
     path("admin/fases", views.fase_lista, name="fase_lista"),
     path("admin/fases/nova", views.fase_nova, name="fase_nova"),
+    path("admin/fases/<int:fase_id>", views.fase_detalhe, name="fase_detalhe"),
     path("api/resultados", views.api_resultados, name="api_resultados"),
     path("", views.home, name="home"),
 ]
