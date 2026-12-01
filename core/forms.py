@@ -31,7 +31,7 @@ class LocalLoginForm(forms.Form):
     )
 
 
-ESTILO_CAMPO = "w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-700"
+ESTILO_CAMPO = ESTILO_CAMPO = "w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand"
 
 
 class FaseForm(forms.ModelForm):
