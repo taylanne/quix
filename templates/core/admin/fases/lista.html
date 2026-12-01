@@ -18,9 +18,7 @@
             {% for fase in fases %}
                 <li class="bg-white border rounded-xl p-5 shadow-sm">
                     <p class="text-sm font-semibold text-brand-dark">Fase {{ fase.numero }}</p>
-                    <h2 class="text-xl font-bold">
-                   	 <a href="{% url 'fase_detalhe' fase.id %}" class="hover:text-brand-dark">{{ fase.nome }}</a>
-		    </h2>
+                    <h2 class="text-xl font-bold">{{ fase.nome }}</h2>
                     {% if fase.descricao %}
                         <p class="text-gray-600 mt-1">{{ fase.descricao }}</p>
                     {% endif %}
@@ -29,6 +27,10 @@
                             Quiz {{ quiz.get_tipo_display|lower }}{% if not forloop.last %} · {% endif %}
                         {% endfor %}
                     </p>
+                    <a href="{% url 'fase_detalhe' fase.id %}"
+                       class="inline-block mt-3 text-brand-dark font-medium hover:underline">
+                        Ver detalhes →
+                    </a>
                 </li>
             {% endfor %}
         </ul>
