@@ -21,6 +21,8 @@ urlpatterns = [
     path("admin/fases", views.fase_lista, name="fase_lista"),
     path("admin/fases/nova", views.fase_nova, name="fase_nova"),
     path("admin/fases/<int:fase_id>", views.fase_detalhe, name="fase_detalhe"),
+    path("admin/fases/<int:fase_id>/editar", views.fase_editar, name="fase_editar"),
+    path("admin/fases/<int:fase_id>/remover", views.fase_remover, name="fase_remover"),
     path("api/resultados", views.api_resultados, name="api_resultados"),
     path("", views.home, name="home"),
 ]

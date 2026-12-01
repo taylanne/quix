@@ -335,10 +335,31 @@ def fase_nova(request):
             return redirect("fase_lista")
     else:
         form = FaseForm()
-    return render(request, "core/admin/fases/form.html", {"form": form})
+    return render(request, "core/admin/fases/form.html", {"form": form, "titulo": "Nova fase"})
 
 
 @mentor_required
 def fase_detalhe(request, fase_id):
     fase = get_object_or_404(Fase.objects.prefetch_related("quizzes__perguntas"), pk=fase_id)
     return render(request, "core/admin/fases/detalhe.html", {"fase": fase})
+
+
+@mentor_required
+def fase_editar(request, fase_id):
+    fase = get_object_or_404(Fase, pk=fase_id)
+    if request.method == "POST":
+        form = FaseForm(request.POST, instance=fase)
+        if form.is_valid():
+            form.save()
+            return redirect("fase_detalhe", fase_id=fase.id)
+    else:
+        form = FaseForm(instance=fase)
+    return render(request, "core/admin/fases/form.html", {"form": form, "fase": fase, "titulo": "Editar fase"})
+
+
+@mentor_required
+@require_POST
+def fase_remover(request, fase_id):
+    fase = get_object_or_404(Fase, pk=fase_id)
+    fase.delete()  # os dois quizzes e as perguntas saem junto (on_delete=CASCADE)
+    return redirect("fase_lista")
