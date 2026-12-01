@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz {{ quiz.get_tipo_display|lower }} · Fase {{ quiz.fase.numero }} · QuiX{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-6 py-10">
+
+    <a href="{% url 'fase_detalhe' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
+
+    <div class="mt-4 mb-8">
+        <p class="text-sm font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · {{ quiz.fase.nome }}</p>
+        <h1 class="font-heading text-3xl font-bold">Quiz {{ quiz.get_tipo_display|lower }}</h1>
+    </div>
+
+    {% for mensagem in messages %}
+        <p class="mb-6 rounded-lg bg-brand-light px-4 py-3 text-brand-dark font-medium">{{ mensagem }}</p>
+    {% endfor %}
+
+    <h2 class="text-xl font-bold mb-4">Perguntas ({{ quiz.perguntas.all|length }})</h2>
+
+    {% if quiz.perguntas.all %}
+        <ol class="space-y-4 mb-10">
+            {% for pergunta in quiz.perguntas.all %}
+                <li class="bg-white border rounded-xl p-5 shadow-sm">
+                    <div class="flex items-start justify-between gap-4">
+                        <p class="font-medium"><span class="text-brand-dark">{{ forloop.counter }}.</span> {{ pergunta.enunciado|linebreaksbr }}</p>
+                        <div class="flex items-center gap-3 shrink-0 text-sm">
+                            <a href="{% url 'pergunta_editar' pergunta.id %}" class="text-brand-dark font-medium hover:underline">Editar</a>
+                            <form method="post" action="{% url 'pergunta_remover' pergunta.id %}"
+                                  onsubmit="return confirm('Remover esta pergunta?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-accent-dark font-medium hover:underline">Remover</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {% if pergunta.imagem %}
+                        <img src="{{ pergunta.imagem.url }}" alt="Imagem da pergunta {{ forloop.counter }}"
+                             class="mt-3 max-h-48 rounded-lg border">
+                    {% endif %}
+
+                    <ul class="mt-3 space-y-1">
+                        {% for alternativa in pergunta.alternativas.all %}
+                            <li class="rounded-lg px-3 py-1.5 {% if alternativa.correta %}bg-brand-light text-brand-dark font-semibold{% else %}text-gray-700{% endif %}">
+                                {{ alternativa.texto }}{% if alternativa.correta %} ✓{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <div class="bg-white border rounded-xl p-8 text-center text-gray-600 mb-10">
+            Nenhuma pergunta ainda. Adicione a primeira abaixo.
+        </div>
+    {% endif %}
+
+    <h2 class="text-xl font-bold mb-4">Nova pergunta</h2>
+    <form method="post" enctype="multipart/form-data" class="bg-white border rounded-xl p-6 shadow-sm space-y-5">
+        {% include "core/admin/quizzes/_campos_pergunta.html" %}
+        <button type="submit"
+                class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+            Adicionar pergunta
+        </button>
+    </form>
+
+</div>
+{% endblock %}

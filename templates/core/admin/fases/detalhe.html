@@ -47,7 +47,10 @@
                         {% endif %}
                     {% endwith %}
                 </p>
-                <!-- O link para o editor entra quando ele for criado -->
+                <a href="{% url 'quiz_editar' quiz.id %}"
+                   class="inline-block mt-4 bg-brand text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+                    Editar perguntas
+                </a>
             </div>
         {% endfor %}
     </div>

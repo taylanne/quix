@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Editar pergunta · QuiX{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-6 py-10">
+
+    <a href="{% url 'quiz_editar' quiz.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para o quiz</a>
+
+    <p class="text-sm font-semibold text-brand-dark mt-4">Fase {{ quiz.fase.numero }} · Quiz {{ quiz.get_tipo_display|lower }}</p>
+    <h1 class="font-heading text-3xl font-bold mb-8">Editar pergunta</h1>
+
+    <form method="post" enctype="multipart/form-data" class="bg-white border rounded-xl p-6 shadow-sm space-y-5">
+        {% include "core/admin/quizzes/_campos_pergunta.html" %}
+        <button type="submit"
+                class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+            Salvar pergunta
+        </button>
+    </form>
+
+</div>
+{% endblock %}
