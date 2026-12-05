@@ -17,7 +17,25 @@ def get_or_create_profile(user):
 
 def is_developer(user):
     allowed_emails = getattr(settings, "QUIX_DEVELOPER_EMAILS", ())
-    return user.is_authenticated and user.email.casefold() in allowed_emails
+    if not user.is_authenticated:
+        return False
+    if user.email.casefold() in allowed_emails:
+        return True
+    return is_approved_account(user)
+
+
+def is_approved_account(user):
+    if not user.is_authenticated or not user.is_active or user.is_superuser:
+        return False
+    perfil = PerfilUsuario.objects.filter(
+        usuario=user,
+        cadastro_pendente=False,
+    ).first()
+    if perfil is None:
+        return False
+    if perfil.tipo == PerfilUsuario.Tipo.ALUNA:
+        return not user.is_staff
+    return perfil.tipo == PerfilUsuario.Tipo.MENTORA and user.is_staff
 
 
 def is_mentor(user):

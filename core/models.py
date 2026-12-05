@@ -2,6 +2,16 @@ from django.conf import settings
 from django.db import models
 
 
+class Turma(models.Model):
+    nome = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
 class PerfilUsuario(models.Model):
     class Tipo(models.TextChoices):
         ALUNA = "aluna", "Aluna"
@@ -12,7 +22,23 @@ class PerfilUsuario(models.Model):
         on_delete=models.CASCADE,
         related_name="perfil",
     )
+    foto = models.ImageField(upload_to="perfis/", blank=True)
     tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.ALUNA)
+    cadastro_pendente = models.BooleanField(default=True)
+    mentora_responsavel = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        related_name="cadastros_para_aprovar",
+        null=True,
+        blank=True,
+    )
+    turma = models.ForeignKey(
+        Turma,
+        on_delete=models.PROTECT,
+        related_name="perfis",
+        null=True,
+        blank=True,
+    )
 
     def __str__(self):
         return f"{self.usuario} ({self.get_tipo_display()})"

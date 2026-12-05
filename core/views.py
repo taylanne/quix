@@ -4,20 +4,29 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from google.auth.exceptions import GoogleAuthError
 
-from .access import get_or_create_profile, is_developer, is_mentor
+from .access import get_or_create_profile, is_approved_account, is_developer, is_mentor
 from .authentication import verify_google_credential
 from .decorators import aluna_required, developer_required, mentor_required
-from .forms import AlunaForm, LocalLoginForm, FaseForm, PerguntaForm
-from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz, Tentativa
+from .forms import (
+    AlunaForm,
+    CadastroForm,
+    FotoPerfilForm,
+    LocalLoginForm,
+    FaseForm,
+    PerguntaForm,
+    TurmaForm,
+)
+from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz, Tentativa, Turma
 from .quiz_aluna import (
     RespostasInvalidas,
     fases_da_aluna,
@@ -67,7 +76,7 @@ def login_page(request):
                 return redirect("admin_alunas" if is_mentor(user) else "aluna_dashboard")
             form.add_error(None, "E-mail ou senha inválidos.")
 
-    return render(
+    response = render(
         request,
         "auth/login.html",
         {
@@ -79,6 +88,9 @@ def login_page(request):
             "local_password_login_enabled": settings.QUIX_LOCAL_PASSWORD_LOGIN,
         },
     )
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 def _read_google_credential(request):
@@ -97,8 +109,6 @@ def _read_google_credential(request):
 def google_login(request):
     if not settings.GOOGLE_OAUTH_CLIENT_ID:
         return JsonResponse({"error": "google_login_not_configured"}, status=503)
-    if not settings.QUIX_DEVELOPER_EMAILS:
-        return JsonResponse({"error": "developer_access_not_configured"}, status=503)
 
     credential = _read_google_credential(request)
     if not isinstance(credential, str) or not credential:
@@ -112,18 +122,18 @@ def google_login(request):
         return JsonResponse({"error": "invalid_google_credential"}, status=401)
 
     email = claims.get("email")
-    if (
-        not isinstance(email, str)
-        or claims.get("email_verified") is not True
-        or email.casefold() not in settings.QUIX_DEVELOPER_EMAILS
-    ):
+    if not isinstance(email, str) or claims.get("email_verified") is not True:
         return JsonResponse({"error": "developer_access_required"}, status=403)
 
     matches = list(User.objects.filter(email__iexact=email).order_by("pk")[:2])
+    allowlisted = email.casefold() in settings.QUIX_DEVELOPER_EMAILS
     if len(matches) != 1 or not matches[0].is_active:
-        return JsonResponse({"error": "account_not_registered"}, status=403)
+        error = "account_not_registered" if allowlisted else "developer_access_required"
+        return JsonResponse({"error": error}, status=403)
 
     user = matches[0]
+    if not allowlisted and not is_approved_account(user):
+        return JsonResponse({"error": "developer_access_required"}, status=403)
     perfil, _ = get_or_create_profile(user)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     redirect_url = (
@@ -161,7 +171,20 @@ def api_me(request):
 @developer_required
 def profile(request):
     perfil, _ = get_or_create_profile(request.user)
-    return render(request, "core/perfil.html", {"perfil": perfil})
+    foto_form = FotoPerfilForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and foto_form.is_valid():
+        foto_anterior = perfil.foto
+        perfil.foto = foto_form.cleaned_data["foto"]
+        perfil.save(update_fields=["foto"])
+        if foto_anterior and foto_anterior.name != perfil.foto.name:
+            foto_anterior.delete(save=False)
+        messages.success(request, "Foto de perfil atualizada.")
+        return redirect("perfil")
+    return render(
+        request,
+        "core/perfil.html",
+        {"perfil": perfil, "foto_form": foto_form},
+    )
 
 
 @developer_required
@@ -207,29 +230,62 @@ def _username_for_email(email):
     return username
 
 
-@mentor_required
-def admin_alunas(request):
-    form = AlunaForm(request.POST or None)
-    if request.method == "POST":
-        if form.is_valid():
-            nome = form.cleaned_data["nome"].strip()
-            nomes = nome.split(maxsplit=1)
-            with transaction.atomic():
-                user = User.objects.create_user(
-                    username=_username_for_email(form.cleaned_data["email"]),
-                    email=form.cleaned_data["email"],
-                    first_name=nomes[0],
-                    last_name=nomes[1] if len(nomes) > 1 else "",
-                    password=None,
-                )
-                PerfilUsuario.objects.filter(usuario=user).update(
-                    tipo=PerfilUsuario.Tipo.ALUNA
-                )
-            messages.success(request, "Aluna cadastrada com sucesso.")
-            return redirect("admin_alunas")
+def _mentoras_disponiveis():
+    permitidas = Q(cadastro_pendente=False, usuario__is_superuser=False)
+    for email in settings.QUIX_DEVELOPER_EMAILS:
+        permitidas |= Q(usuario__email__iexact=email)
+    return (
+        PerfilUsuario.objects.filter(
+            tipo=PerfilUsuario.Tipo.MENTORA,
+            usuario__is_active=True,
+            usuario__is_staff=True,
+        )
+        .filter(permitidas)
+        .select_related("usuario")
+        .order_by("usuario__first_name", "usuario__email")
+    )
 
+
+def cadastro(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+    mentoras = _mentoras_disponiveis()
+    form = CadastroForm(request.POST or None, mentoras=mentoras)
+    if request.method == "POST" and form.is_valid():
+        nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=_username_for_email(form.cleaned_data["email"]),
+                email=form.cleaned_data["email"],
+                first_name=nome[0],
+                last_name=nome[1] if len(nome) > 1 else "",
+                password=form.cleaned_data["password"],
+                is_active=False,
+            )
+            perfil, _ = get_or_create_profile(user)
+            perfil.tipo = form.cleaned_data["tipo_solicitado"]
+            perfil.cadastro_pendente = True
+            perfil.mentora_responsavel = form.cleaned_data["mentora_responsavel"]
+            perfil.save(
+                update_fields=["tipo", "cadastro_pendente", "mentora_responsavel"]
+            )
+        return render(
+            request,
+            "auth/cadastro_enviado.html",
+            {"mentora_responsavel": perfil.mentora_responsavel},
+        )
+    return render(
+        request,
+        "auth/cadastro.html",
+        {"form": form, "mentoras_disponiveis": mentoras.exists()},
+    )
+
+
+@mentor_required
+@require_GET
+def admin_alunas(request):
     consulta = request.GET.get("q", "").strip()
-    alunas = _alunas_ativas()
+    alunas = _alunas_ativas().select_related("perfil__turma")
     if consulta:
         alunas = alunas.filter(
             Q(first_name__icontains=consulta)
@@ -239,8 +295,43 @@ def admin_alunas(request):
     return render(
         request,
         "core/admin/alunas.html",
-        {"form": form, "alunas": alunas, "consulta": consulta},
+        {
+            "alunas": alunas,
+            "consulta": consulta,
+            "cadastros_pendentes": PerfilUsuario.objects.filter(
+                tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
+                cadastro_pendente=True,
+                usuario__is_active=False,
+                mentora_responsavel__usuario=request.user,
+            )
+            .select_related("usuario")
+            .order_by("usuario__date_joined"),
+        },
     )
+
+
+@mentor_required
+@require_POST
+def aprovar_cadastro(request, user_id):
+    perfil = get_object_or_404(
+        PerfilUsuario.objects.select_related("usuario"),
+        usuario_id=user_id,
+        tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
+        cadastro_pendente=True,
+        usuario__is_active=False,
+        mentora_responsavel__usuario=request.user,
+    )
+    with transaction.atomic():
+        perfil.cadastro_pendente = False
+        perfil.save(update_fields=["cadastro_pendente"])
+        perfil.usuario.is_active = True
+        perfil.usuario.is_staff = perfil.tipo == PerfilUsuario.Tipo.MENTORA
+        perfil.usuario.save(update_fields=["is_active", "is_staff"])
+    messages.success(
+        request,
+        f"Cadastro de {perfil.get_tipo_display().lower()} aprovado.",
+    )
+    return redirect("admin_alunas")
 
 
 @mentor_required
@@ -252,14 +343,18 @@ def editar_aluna(request, user_id):
         initial={
             "nome": aluna.get_full_name(),
             "email": aluna.email,
+            "turma": aluna.perfil.turma_id,
         },
     )
     if request.method == "POST" and form.is_valid():
         nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
-        aluna.first_name = nome[0]
-        aluna.last_name = nome[1] if len(nome) > 1 else ""
-        aluna.email = form.cleaned_data["email"]
-        aluna.save(update_fields=["first_name", "last_name", "email"])
+        with transaction.atomic():
+            aluna.first_name = nome[0]
+            aluna.last_name = nome[1] if len(nome) > 1 else ""
+            aluna.email = form.cleaned_data["email"]
+            aluna.save(update_fields=["first_name", "last_name", "email"])
+            aluna.perfil.turma = form.cleaned_data["turma"]
+            aluna.perfil.save(update_fields=["turma"])
         messages.success(request, "Cadastro da aluna atualizado.")
         return redirect("admin_alunas")
     return render(
@@ -267,6 +362,57 @@ def editar_aluna(request, user_id):
         "core/admin/editar_aluna.html",
         {"form": form, "aluna": aluna},
     )
+
+
+@mentor_required
+def turma_lista(request):
+    turmas = Turma.objects.annotate(alunas_count=Count("perfis"))
+    return render(request, "core/admin/turmas.html", {"turmas": turmas})
+
+
+@mentor_required
+def turma_nova(request):
+    form = TurmaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Turma cadastrada.")
+        return redirect("turma_lista")
+    return render(
+        request,
+        "core/admin/turma_form.html",
+        {"form": form, "titulo": "Nova turma"},
+    )
+
+
+@mentor_required
+def turma_editar(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    form = TurmaForm(request.POST or None, instance=turma)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Turma atualizada.")
+        return redirect("turma_lista")
+    return render(
+        request,
+        "core/admin/turma_form.html",
+        {"form": form, "titulo": "Editar turma"},
+    )
+
+
+@mentor_required
+@require_POST
+def turma_remover(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    try:
+        turma.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            "Não é possível remover uma turma que ainda tenha alunas vinculadas.",
+        )
+    else:
+        messages.success(request, "Turma removida.")
+    return redirect("turma_lista")
 
 
 @mentor_required
