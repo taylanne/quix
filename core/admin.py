@@ -10,7 +10,6 @@ User = get_user_model()
 
 class PerfilUsuarioInline(admin.StackedInline):
     model = PerfilUsuario
-    fk_name = "usuario"
     can_delete = False
     extra = 0
 

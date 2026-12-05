@@ -1,19 +1,12 @@
 import json
-import re
-from io import BytesIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core import mail
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from google.auth.exceptions import GoogleAuthError
-from PIL import Image
 
-from .models import Fase, PerfilUsuario, Tentativa, Turma
+from .models import Fase, PerfilUsuario, Tentativa
 
 User = get_user_model()
 
@@ -33,18 +26,6 @@ class AuthenticationTests(TestCase):
         user.perfil.tipo = role
         user.perfil.save(update_fields=["tipo"])
         return user
-
-    def test_login_page_allows_google_sign_in_popups(self):
-        response = self.client.get(reverse("login"))
-
-        self.assertEqual(
-            response.headers["Cross-Origin-Opener-Policy"],
-            "same-origin-allow-popups",
-        )
-        self.assertEqual(
-            response.headers["Referrer-Policy"],
-            "strict-origin-when-cross-origin",
-        )
 
     @patch("core.views.verify_google_credential")
     def test_google_login_requires_verified_allowlisted_registered_user(self, verify):
@@ -151,26 +132,6 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["error"], "account_not_registered")
 
-    @override_settings(QUIX_DEVELOPER_EMAILS=())
-    @patch("core.views.verify_google_credential")
-    def test_approved_student_can_sign_in_with_google_without_developer_allowlist(self, verify):
-        user = self.create_user("approved@example.org")
-        user.perfil.cadastro_pendente = False
-        user.perfil.save(update_fields=["cadastro_pendente"])
-        verify.return_value = {
-            "email": user.email,
-            "email_verified": True,
-            "sub": "approved-student",
-        }
-
-        response = self.client.post(
-            reverse("google_login"),
-            data={"credential": "valid-token"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["redirect_url"], "/aluna")
-
     @patch("core.views.verify_google_credential", return_value=None)
     def test_google_login_rejects_invalid_token(self, verify):
         response = self.client.post(
@@ -181,18 +142,13 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 401)
 
     @override_settings(QUIX_DEVELOPER_EMAILS=())
-    @patch(
-        "core.views.verify_google_credential",
-        return_value={"email": "outside@example.org", "email_verified": True},
-    )
-    def test_google_login_rejects_unapproved_account_without_allowlist(self, verify):
+    def test_google_login_is_disabled_without_developer_allowlist(self):
         response = self.client.post(
             reverse("google_login"),
             data={"credential": "token"},
         )
 
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["error"], "developer_access_required")
+        self.assertEqual(response.status_code, 503)
 
     @override_settings(GOOGLE_OAUTH_CLIENT_ID="")
     def test_google_login_is_disabled_without_client_id(self):
@@ -228,9 +184,7 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["email"], user.email)
         self.assertEqual(response.json()["role"], PerfilUsuario.Tipo.ALUNA)
-        response = self.client.get(reverse("perfil"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Voltar")
+        self.assertEqual(self.client.get(reverse("perfil")).status_code, 200)
 
     def test_me_returns_unauthorized_json_without_a_session(self):
         response = self.client.get(reverse("api_me"))
@@ -299,219 +253,6 @@ class LocalPasswordLoginTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
-@override_settings(
-    QUIX_LOCAL_PASSWORD_LOGIN=True,
-    QUIX_DEVELOPER_EMAILS=("mentor@example.org",),
-)
-class PublicAccountFlowTests(TestCase):
-    def create_reviewer(self, email="mentor@example.org"):
-        reviewer = User.objects.create_user(
-            username=email,
-            email=email,
-            password="reviewer-password",
-            is_staff=True,
-            first_name="Mentora",
-            last_name="Exemplo",
-        )
-        reviewer.perfil.tipo = PerfilUsuario.Tipo.MENTORA
-        reviewer.perfil.cadastro_pendente = False
-        reviewer.perfil.save(update_fields=["tipo", "cadastro_pendente"])
-        return reviewer
-
-    def test_login_shows_project_colors_and_authentication_links(self):
-        response = self.client.get(reverse("login"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "#0BB4AA")
-        if response.context["login_enabled"]:
-            self.assertContains(response, 'data-text="signin_with"')
-        else:
-            self.assertContains(response, "Entrar com sua conta Google")
-        self.assertContains(response, reverse("password_reset"))
-        self.assertContains(response, reverse("cadastro"))
-
-    def test_signup_asks_whether_the_user_is_a_mentor(self):
-        response = self.client.get(reverse("cadastro"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Você é mentora?")
-        self.assertContains(response, "Sim, sou mentora")
-        self.assertContains(response, "Não, sou aluna")
-        page = response.content.decode()
-        self.assertLess(page.index("Você é mentora?"), page.index("Mentora responsável"))
-        self.assertLess(page.index("Mentora responsável"), page.index("Nome completo"))
-
-    def test_mentor_options_show_names_without_emails(self):
-        reviewer = self.create_reviewer()
-        response = self.client.get(reverse("cadastro"))
-        options = " ".join(
-            re.findall(r"<option\b[^>]*>.*?</option>", response.content.decode(), re.S)
-        )
-
-        self.assertIn(reviewer.get_full_name(), options)
-        self.assertNotIn(reviewer.email, options)
-
-    def test_signup_is_blocked_until_mentor_approval(self):
-        reviewer = self.create_reviewer()
-        data = {
-            "nome": "Ana Souza",
-            "email": "ana.souza@example.org",
-            "tipo_solicitado": PerfilUsuario.Tipo.ALUNA,
-            "mentora_responsavel": str(reviewer.perfil.pk),
-            "password": "Violeta!Cometa482",
-            "password_confirmation": "Violeta!Cometa482",
-        }
-        response = self.client.post(reverse("cadastro"), data)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Solicitação enviada")
-        self.assertContains(response, reviewer.get_full_name())
-
-        student = User.objects.get(email="ana.souza@example.org")
-        self.assertFalse(student.is_active)
-        self.assertTrue(student.perfil.cadastro_pendente)
-        self.assertEqual(
-            student.perfil.mentora_responsavel_id,
-            reviewer.perfil.pk,
-        )
-        self.assertEqual(
-            self.client.post(
-                reverse("login"),
-                {"email": student.email, "password": data["password"]},
-            ).status_code,
-            200,
-        )
-        self.assertNotIn("_auth_user_id", self.client.session)
-
-        other_reviewer = self.create_reviewer("other@example.org")
-        self.client.force_login(other_reviewer)
-        self.assertNotContains(
-            self.client.get(reverse("admin_alunas")),
-            student.email,
-        )
-        self.assertEqual(
-            self.client.post(
-                reverse("aprovar_cadastro", args=[student.pk])
-            ).status_code,
-            404,
-        )
-
-        self.client.force_login(reviewer)
-        self.assertContains(self.client.get(reverse("admin_alunas")), student.email)
-
-        response = self.client.post(reverse("aprovar_cadastro", args=[student.pk]))
-        self.assertRedirects(response, reverse("admin_alunas"))
-        student.refresh_from_db()
-        self.assertTrue(student.is_active)
-        self.assertFalse(student.perfil.cadastro_pendente)
-
-        self.client.logout()
-        response = self.client.post(
-            reverse("login"),
-            {"email": student.email, "password": data["password"]},
-        )
-        self.assertRedirects(response, reverse("aluna_dashboard"))
-
-    def test_signup_rejects_mismatched_passwords(self):
-        reviewer = self.create_reviewer()
-        response = self.client.post(
-            reverse("cadastro"),
-            {
-                "nome": "Ana Souza",
-                "email": "ana.souza@example.org",
-                "tipo_solicitado": PerfilUsuario.Tipo.ALUNA,
-                "mentora_responsavel": str(reviewer.perfil.pk),
-                "password": "Violeta!Cometa482",
-                "password_confirmation": "OutraSenha!927",
-            },
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "As senhas não coincidem.")
-        self.assertFalse(User.objects.filter(email="ana.souza@example.org").exists())
-
-    def test_mentor_signup_requires_approval_before_mentor_access(self):
-        reviewer = self.create_reviewer()
-        response = self.client.post(
-            reverse("cadastro"),
-            {
-                "nome": "Beatriz Mentora",
-                "email": "beatriz.mentora@example.org",
-                "tipo_solicitado": PerfilUsuario.Tipo.MENTORA,
-                "mentora_responsavel": str(reviewer.perfil.pk),
-                "password": "Mentora!Estrela854",
-                "password_confirmation": "Mentora!Estrela854",
-            },
-        )
-
-        self.assertContains(response, "Solicitação enviada")
-        mentor_request = User.objects.get(email="beatriz.mentora@example.org")
-        self.assertFalse(mentor_request.is_active)
-        self.assertFalse(mentor_request.is_staff)
-        self.assertEqual(mentor_request.perfil.tipo, PerfilUsuario.Tipo.MENTORA)
-        self.assertTrue(mentor_request.perfil.cadastro_pendente)
-
-        self.client.force_login(reviewer)
-
-        response = self.client.get(reverse("admin_alunas"))
-        self.assertContains(response, "Mentora")
-        response = self.client.post(
-            reverse("aprovar_cadastro", args=[mentor_request.pk])
-        )
-        self.assertRedirects(response, reverse("admin_alunas"))
-
-        mentor_request.refresh_from_db()
-        self.assertTrue(mentor_request.is_active)
-        self.assertTrue(mentor_request.is_staff)
-        self.assertFalse(mentor_request.perfil.cadastro_pendente)
-
-        self.client.logout()
-        response = self.client.post(
-            reverse("login"),
-            {
-                "email": mentor_request.email,
-                "password": "Mentora!Estrela854",
-            },
-        )
-        self.assertRedirects(response, reverse("admin_alunas"))
-
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-    def test_password_reset_sends_a_working_reset_link(self):
-        user = User.objects.create_user(
-            username="recover@example.org",
-            email="recover@example.org",
-            password="Original!Password72",
-        )
-        user.perfil.cadastro_pendente = False
-        user.perfil.save(update_fields=["cadastro_pendente"])
-
-        response = self.client.post(
-            reverse("password_reset"),
-            {"email": user.email},
-        )
-
-        self.assertRedirects(response, reverse("password_reset_done"))
-        self.assertEqual(len(mail.outbox), 1)
-        reset_url = re.search(r"http://testserver(?P<url>/senha/redefinir/\S+)", mail.outbox[0].body)
-        self.assertIsNotNone(reset_url)
-
-        response = self.client.get(reset_url.group("url"))
-        self.assertEqual(response.status_code, 302)
-        reset_form_url = response["Location"]
-        response = self.client.get(reset_form_url)
-        self.assertContains(response, "Crie uma nova senha")
-        response = self.client.post(
-            reset_form_url,
-            {
-                "new_password1": "Tundra!Rocket587",
-                "new_password2": "Tundra!Rocket587",
-            },
-        )
-
-        self.assertRedirects(response, reverse("password_reset_complete"))
-        user.refresh_from_db()
-        self.assertTrue(user.check_password("Tundra!Rocket587"))
-
-
 @override_settings(QUIX_DEVELOPER_EMAILS=("mentor@example.org", "student@example.org"))
 class StudentAdministrationTests(TestCase):
     def create_user(self, email, role, **kwargs):
@@ -530,7 +271,6 @@ class StudentAdministrationTests(TestCase):
         self.client.force_login(student)
 
         self.assertEqual(self.client.get(reverse("admin_alunas")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("turma_lista")).status_code, 403)
         self.assertEqual(self.client.get("/django-admin/").status_code, 302)
 
     def test_student_home_redirects_to_student_dashboard(self):
@@ -539,122 +279,6 @@ class StudentAdministrationTests(TestCase):
 
         self.assertRedirects(self.client.get(reverse("home")), reverse("aluna_dashboard"))
         self.assertEqual(self.client.get(reverse("aluna_dashboard")).status_code, 200)
-
-    def test_admin_alunas_uses_signup_requests_instead_of_direct_registration(self):
-        mentor = self.create_user(
-            "mentor@example.org",
-            PerfilUsuario.Tipo.MENTORA,
-            is_staff=True,
-        )
-        self.client.force_login(mentor)
-
-        response = self.client.get(reverse("admin_alunas"))
-        self.assertNotContains(response, "Cadastrar aluna")
-        response = self.client.post(
-            reverse("admin_alunas"),
-            {"nome": "Ana Souza", "email": "ana@example.org"},
-        )
-
-        self.assertEqual(response.status_code, 405)
-        self.assertFalse(User.objects.filter(email="ana@example.org").exists())
-
-    def test_mentor_can_create_a_turma_and_assign_it_to_a_student(self):
-        mentor = self.create_user(
-            "mentor@example.org",
-            PerfilUsuario.Tipo.MENTORA,
-            is_staff=True,
-        )
-        student = self.create_user(
-            "ana@example.org",
-            PerfilUsuario.Tipo.ALUNA,
-            first_name="Ana",
-            last_name="Souza",
-        )
-        self.client.force_login(mentor)
-
-        response = self.client.post(
-            reverse("turma_nova"),
-            {"nome": "Turma Azul"},
-        )
-        self.assertRedirects(response, reverse("turma_lista"))
-        turma = Turma.objects.get(nome="Turma Azul")
-        self.assertContains(self.client.get(reverse("turma_lista")), "Turma Azul")
-
-        response = self.client.post(
-            reverse("turma_editar", args=[turma.pk]),
-            {"nome": "Turma Verde"},
-        )
-        self.assertRedirects(response, reverse("turma_lista"))
-        turma.refresh_from_db()
-        self.assertEqual(turma.nome, "Turma Verde")
-
-        response = self.client.post(
-            reverse("editar_aluna", args=[student.pk]),
-            {
-                "nome": "Ana Souza",
-                "email": "ana@example.org",
-                "turma": turma.pk,
-            },
-        )
-        self.assertRedirects(response, reverse("admin_alunas"))
-        student.perfil.refresh_from_db()
-        self.assertEqual(student.perfil.turma, turma)
-
-        response = self.client.get(reverse("editar_aluna", args=[student.pk]))
-        self.assertContains(response, "Ana Souza")
-        self.assertContains(response, 'aria-label="Foto de perfil de Ana Souza"')
-        self.assertContains(
-            response,
-            f'<option value="{turma.pk}" selected>Turma Verde</option>',
-            html=True,
-        )
-        self.assertContains(
-            self.client.get(reverse("admin_alunas")),
-            "Turma Verde",
-        )
-
-    def test_turma_with_assigned_students_cannot_be_removed(self):
-        mentor = self.create_user(
-            "mentor@example.org",
-            PerfilUsuario.Tipo.MENTORA,
-            is_staff=True,
-        )
-        student = self.create_user(
-            "ana@example.org",
-            PerfilUsuario.Tipo.ALUNA,
-            first_name="Ana",
-        )
-        turma = Turma.objects.create(nome="Turma Azul")
-        student.perfil.turma = turma
-        student.perfil.save(update_fields=["turma"])
-        self.client.force_login(mentor)
-
-        response = self.client.post(
-            reverse("turma_remover", args=[turma.pk]),
-            follow=True,
-        )
-
-        self.assertContains(response, "Não é possível remover uma turma")
-        self.assertTrue(Turma.objects.filter(pk=turma.pk).exists())
-        student.perfil.refresh_from_db()
-        self.assertEqual(student.perfil.turma, turma)
-
-    def test_mentor_can_remove_a_turma_without_students(self):
-        mentor = self.create_user(
-            "mentor@example.org",
-            PerfilUsuario.Tipo.MENTORA,
-            is_staff=True,
-        )
-        turma = Turma.objects.create(nome="Turma Azul")
-        self.client.force_login(mentor)
-
-        response = self.client.post(
-            reverse("turma_remover", args=[turma.pk]),
-            follow=True,
-        )
-
-        self.assertContains(response, "Turma removida.")
-        self.assertFalse(Turma.objects.filter(pk=turma.pk).exists())
 
     def test_mentor_can_access_django_admin(self):
         mentor = self.create_user(
@@ -666,7 +290,7 @@ class StudentAdministrationTests(TestCase):
 
         self.assertEqual(self.client.get("/django-admin/").status_code, 200)
 
-    def test_mentor_can_search_edit_and_remove_students(self):
+    def test_mentor_can_create_search_edit_and_remove_students(self):
         mentor = self.create_user(
             "mentor@example.org",
             PerfilUsuario.Tipo.MENTORA,
@@ -674,15 +298,13 @@ class StudentAdministrationTests(TestCase):
         )
         self.client.force_login(mentor)
 
-        student = User.objects.create_user(
-            username="ana@example.org",
-            email="ana@example.org",
-            first_name="Ana",
-            last_name="Souza",
-            password=None,
+        response = self.client.post(
+            reverse("admin_alunas"),
+            {"nome": "Ana Souza", "email": "ana@example.org"},
         )
-        student.perfil.cadastro_pendente = False
-        student.perfil.save(update_fields=["cadastro_pendente"])
+        self.assertRedirects(response, reverse("admin_alunas"))
+
+        student = User.objects.get(email="ana@example.org")
         self.assertFalse(student.has_usable_password())
         self.assertEqual(student.perfil.tipo, PerfilUsuario.Tipo.ALUNA)
         self.assertEqual(
@@ -715,54 +337,3 @@ class StudentAdministrationTests(TestCase):
         student.refresh_from_db()
         self.assertFalse(student.is_active)
         self.assertTrue(Tentativa.objects.filter(pk=tentativa.pk).exists())
-
-
-@override_settings(QUIX_DEVELOPER_EMAILS=("mentor@example.org",))
-class ProfilePhotoTests(TestCase):
-    def make_photo(self, name, color):
-        image = Image.new("RGB", (4, 4), color=color)
-        content = BytesIO()
-        image.save(content, format="PNG")
-        return SimpleUploadedFile(name, content.getvalue(), content_type="image/png")
-
-    def test_students_and_mentors_can_upload_and_replace_profile_photos(self):
-        with TemporaryDirectory() as media_root:
-            with override_settings(MEDIA_ROOT=media_root):
-                accounts = [
-                    ("student-photo@example.org", PerfilUsuario.Tipo.ALUNA, False),
-                    ("mentor@example.org", PerfilUsuario.Tipo.MENTORA, True),
-                ]
-                for email, role, is_staff in accounts:
-                    user = User.objects.create_user(
-                        username=email,
-                        email=email,
-                        password="photo-test-password",
-                        is_staff=is_staff,
-                    )
-                    user.perfil.tipo = role
-                    user.perfil.cadastro_pendente = False
-                    user.perfil.save(
-                        update_fields=["tipo", "cadastro_pendente"]
-                    )
-                    self.client.force_login(user)
-
-                    self.assertEqual(self.client.get(reverse("perfil")).status_code, 200)
-                    response = self.client.post(
-                        reverse("perfil"),
-                        {"foto": self.make_photo("primeira.png", "red")},
-                    )
-                    self.assertRedirects(response, reverse("perfil"))
-                    user.perfil.refresh_from_db()
-                    foto_anterior = Path(user.perfil.foto.path)
-                    self.assertTrue(foto_anterior.is_file())
-
-                    response = self.client.post(
-                        reverse("perfil"),
-                        {"foto": self.make_photo("segunda.png", "blue")},
-                    )
-                    self.assertRedirects(response, reverse("perfil"))
-                    user.perfil.refresh_from_db()
-
-                    self.assertFalse(foto_anterior.exists())
-                    self.assertTrue(Path(user.perfil.foto.path).is_file())
-                    self.client.logout()

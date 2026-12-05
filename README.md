@@ -32,7 +32,6 @@ O QuiX é uma alternativa própria, gratuita, simples de usar e adaptada às nec
 - Cadastro e gerenciamento de turmas e alunas
 - Criação e edição de perguntas pelas mentoras
 - Visualização do desempenho por aluna e por turma
-- Foto de perfil editável para alunas e mentoras
 
 # Tecnologias que serão utilizadas
 Frot-end: HTML5, CSS3 e Tailwind CSS
@@ -91,12 +90,10 @@ O desenvolvimento local usa SQLite por padrão, sem precisar instalar ou configu
 python manage.py migrate
 ```
 
-No modo de desenvolvimento, uma base de dados vazia recebe automaticamente a conta local de demonstração:
+No modo de desenvolvimento, a migração cria automaticamente a conta local, caso ela ainda não exista:
 
 - E-mail: `jessica@teste.com.br`
 - Senha: `teste123@`
-
-A conta de demonstração não é recriada se o banco já tiver outros usuários.
 
 ### 6. Rodar o servidor
 
@@ -108,9 +105,7 @@ Acesse http://127.0.0.1:8000/login e entre com a conta acima. O banco SQLite fic
 
 Essa conta e essa senha são apenas para desenvolvimento local. Em implantação, defina `$env:DJANGO_DEBUG = "False"`, configure credenciais seguras e uma lista `QUIX_DEVELOPER_EMAILS`; o banco padrão passa a ser PostgreSQL. Para usar PostgreSQL localmente, defina `$env:DB_ENGINE = "postgresql"` e configure `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` e `DB_PORT` antes de executar as migrações.
 
-O Client ID OAuth do Google usado pelo QuiX vem configurado por padrão em `quix/settings.py` e pode ser substituído pela variável `GOOGLE_OAUTH_CLIENT_ID`. Configure também `QUIX_DEVELOPER_EMAILS` no ambiente de execução, conforme a política de acesso desejada.
-
-Novas pessoas podem solicitar cadastro como aluna ou mentora pelo link na página de login e escolher a mentora responsável. A conta e o perfil solicitado ficam bloqueados até essa mentora aprovar a solicitação na área **Alunas**. A redefinição de senha usa o e-mail: em desenvolvimento, o link aparece no console do servidor; em produção, configure `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` e `DEFAULT_FROM_EMAIL` para o SMTP.
+O login Google também pode ser habilitado configurando `GOOGLE_OAUTH_CLIENT_ID` e `QUIX_DEVELOPER_EMAILS`.
 
 ### 7. Ativar a verificação de commits
 
