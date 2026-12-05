@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import path
+from django.contrib.auth import views as auth_views
+from django.urls import path, reverse_lazy
 
 from core import views
 from core.admin_site import site
@@ -8,6 +9,39 @@ from core.admin_site import site
 urlpatterns = [
     path("django-admin/", site.urls),
     path("login", views.login_page, name="login"),
+    path("cadastro", views.cadastro, name="cadastro"),
+    path(
+        "senha/esquecida",
+        auth_views.PasswordResetView.as_view(
+            template_name="auth/password_reset_form.html",
+            email_template_name="auth/password_reset_email.html",
+            subject_template_name="auth/password_reset_subject.txt",
+            success_url=reverse_lazy("password_reset_done"),
+        ),
+        name="password_reset",
+    ),
+    path(
+        "senha/enviada",
+        auth_views.PasswordResetDoneView.as_view(
+            template_name="auth/password_reset_done.html",
+        ),
+        name="password_reset_done",
+    ),
+    path(
+        "senha/redefinir/<uidb64>/<token>",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="auth/password_reset_confirm.html",
+            success_url=reverse_lazy("password_reset_complete"),
+        ),
+        name="password_reset_confirm",
+    ),
+    path(
+        "senha/alterada",
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name="auth/password_reset_complete.html",
+        ),
+        name="password_reset_complete",
+    ),
     path("api/auth/google", views.google_login, name="google_login"),
     path("api/auth/logout", views.logout_view, name="logout"),
     path("api/me", views.api_me, name="api_me"),
@@ -15,8 +49,17 @@ urlpatterns = [
     path("aluna", views.aluna_dashboard, name="aluna_dashboard"),
     path("admin", views.admin_alunas, name="admin_home"),
     path("admin/alunas", views.admin_alunas, name="admin_alunas"),
+    path(
+        "admin/cadastros/<int:user_id>/aprovar",
+        views.aprovar_cadastro,
+        name="aprovar_cadastro",
+    ),
     path("admin/alunas/<int:user_id>/editar", views.editar_aluna, name="editar_aluna"),
     path("admin/alunas/<int:user_id>/remover", views.remover_aluna, name="remover_aluna"),
+    path("admin/turmas", views.turma_lista, name="turma_lista"),
+    path("admin/turmas/nova", views.turma_nova, name="turma_nova"),
+    path("admin/turmas/<int:turma_id>/editar", views.turma_editar, name="turma_editar"),
+    path("admin/turmas/<int:turma_id>/remover", views.turma_remover, name="turma_remover"),
     path("aluna", views.aluna_dashboard, name="aluna_dashboard"),
     path("historico", views.aluna_historico, name="historico"),
     path("admin/resultados", views.admin_resultados, name="admin_resultados"),

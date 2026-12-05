@@ -141,15 +141,28 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+# Development prints reset messages to the console; production can use SMTP env vars.
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").casefold() in {
+    "1",
+    "true",
+    "yes",
 }
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "QuiX <noreply@localhost>")
 
-GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get(
+    'GOOGLE_OAUTH_CLIENT_ID',
+    '735870407761-72269p80194b85d6487s0tcgjc8j6n7a.apps.googleusercontent.com',
+)
 QUIX_LOCAL_DEMO_EMAIL = os.environ.get('QUIX_LOCAL_DEMO_EMAIL', 'jessica@teste.com.br')
 QUIX_LOCAL_DEMO_PASSWORD = os.environ.get('QUIX_LOCAL_DEMO_PASSWORD', 'teste123@')
 QUIX_LOCAL_PASSWORD_LOGIN = DEBUG and DB_ENGINE == 'sqlite'

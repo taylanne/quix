@@ -3,28 +3,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar aluna | QuiX</title>
+    <title>Editar {{ aluna.get_full_name|default:aluna.email }} | QuiX</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            light: "#E6F7F6",
+                            DEFAULT: "#0BB4AA",
+                            dark: "#08877F",
+                        },
+                    },
+                },
+            },
+        };
+    </script>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
-    <main class="mx-auto max-w-xl p-6">
-        <a href="{% url 'admin_alunas' %}" class="text-sm font-medium text-green-700">← Voltar para alunas</a>
-        <section class="mt-6 rounded-xl border bg-white p-8 shadow-sm">
-            <h1 class="text-2xl font-bold">Editar aluna</h1>
-            <form method="post" class="mt-6 grid gap-4">
+    <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <a href="{% url 'admin_alunas' %}"
+               class="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark hover:underline">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" class="h-4 w-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6M9 12h12"/>
+                </svg>
+                Voltar para alunas
+            </a>
+            <a href="{% url 'turma_lista' %}"
+               class="text-sm font-semibold text-brand-dark hover:underline">
+                Gerenciar turmas
+            </a>
+        </div>
+
+        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div class="bg-gradient-to-r from-brand-dark to-green-700 px-6 py-7 text-white sm:px-8">
+                <div class="flex items-center gap-4">
+                    <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15 ring-2 ring-white/70"
+                         role="img"
+                         aria-label="Foto de perfil de {{ aluna.get_full_name|default:aluna.email }}">
+                        {% if aluna.perfil.foto %}
+                            <img src="{{ aluna.perfil.foto.url }}" alt=""
+                                 class="h-full w-full object-cover">
+                        {% else %}
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="1.7" class="h-9 w-9">
+                                <circle cx="12" cy="8" r="3.25"/>
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/>
+                            </svg>
+                        {% endif %}
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-white/80">Perfil da aluna</p>
+                        <h1 class="truncate text-2xl font-bold sm:text-3xl">
+                            {{ aluna.get_full_name|default:aluna.email }}
+                        </h1>
+                        <p class="mt-1 text-sm text-white/80">Atualize os dados e a turma da aluna.</p>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post" class="p-6 sm:p-8">
                 {% csrf_token %}
-                {% for field in form %}
-                    <label class="block text-sm font-medium">
-                        {{ field.label }}
-                        {{ field }}
-                        {% for error in field.errors %}
-                            <span class="mt-1 block text-sm text-red-700">{{ error }}</span>
+                {% if form.non_field_errors %}
+                    <div class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
                         {% endfor %}
-                    </label>
-                {% endfor %}
-                <button type="submit" class="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800">
-                    Salvar alterações
-                </button>
+                    </div>
+                {% endif %}
+
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold">Informações da aluna</h2>
+                    <p class="mt-1 text-sm text-gray-500">Os dados atualizados serão usados no cadastro da aluna.</p>
+                </div>
+
+                <div class="grid gap-5 md:grid-cols-2">
+                    {% for field in form %}
+                        <div class="{% if field.name == 'turma' %}md:col-span-2{% endif %}">
+                            <label for="{{ field.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-gray-700">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <p class="mt-1.5 text-xs text-gray-500">{{ field.help_text }}</p>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <p class="mt-1.5 text-sm text-red-700" role="alert">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mt-8 flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-6">
+                    <a href="{% url 'admin_alunas' %}"
+                       class="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cancelar
+                    </a>
+                    <button type="submit"
+                            class="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+                        Salvar alterações
+                    </button>
+                </div>
             </form>
         </section>
     </main>
