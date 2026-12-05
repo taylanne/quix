@@ -34,7 +34,7 @@ def create_local_demo_account(sender, **kwargs):
     if not email or not settings.QUIX_LOCAL_DEMO_PASSWORD:
         raise ImproperlyConfigured("As credenciais da conta local de demonstração estão vazias.")
 
-    if User.objects.using(database).filter(email__iexact=email).exists():
+    if User.objects.using(database).exists():
         return
 
     username = email

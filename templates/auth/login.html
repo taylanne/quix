@@ -4,58 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar | QuiX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            light: "#E6F7F6",
+                            DEFAULT: "#0BB4AA",
+                            dark: "#08877F",
+                        },
+                        accent: {
+                            light: "#FDECEA",
+                            DEFAULT: "#F15F4E",
+                            dark: "#D9412F",
+                        },
+                    },
+                    fontFamily: {
+                        sans: ["Inter", "sans-serif"],
+                        heading: ["Cardo", "serif"],
+                    },
+                },
+            },
+        };
+    </script>
 </head>
-<body class="min-h-screen bg-gray-50 text-gray-900 flex items-center justify-center p-6">
-    <main class="w-full max-w-md rounded-xl border bg-white p-8 shadow-sm">
-        <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
-        <h1 class="mt-6 text-2xl font-bold">Entrar na plataforma</h1>
+<body class="flex min-h-screen items-center justify-center bg-brand-light px-4 py-10 font-sans text-gray-900">
+    <main class="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 shadow-xl shadow-brand/10">
+        <div class="mb-8 flex items-center justify-between">
+            <a href="{% url 'home' %}" class="font-heading text-3xl font-bold text-brand-dark">QuiX</a>
+            <span class="rounded-full bg-accent-light px-3 py-1 text-xs font-semibold text-accent-dark">
+                Código X
+            </span>
+        </div>
+        <h1 class="font-heading text-3xl font-bold">Entrar na plataforma</h1>
         <p class="mt-2 text-gray-600">Entre com sua conta autorizada.</p>
 
-        <p id="login-error" class="mt-5 hidden rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert"></p>
+        <p id="login-error" class="mt-5 hidden rounded-lg bg-accent-light p-3 text-sm text-accent-dark" role="alert"></p>
 
         {% if local_password_login_enabled %}
             <form method="post" class="mt-6 grid gap-4">
                 {% csrf_token %}
                 {% for error in form.non_field_errors %}
-                    <p class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
+                    <p class="rounded-lg bg-accent-light p-3 text-sm text-accent-dark">{{ error }}</p>
                 {% endfor %}
                 {% for field in form %}
                     <label class="grid gap-1 text-sm font-medium">
                         {{ field.label }}
                         {{ field }}
                         {% for error in field.errors %}
-                            <span class="text-red-700">{{ error }}</span>
+                            <span class="text-accent-dark">{{ error }}</span>
                         {% endfor %}
                     </label>
                 {% endfor %}
                 <button type="submit"
-                        class="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800">
+                        class="rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
                     Entrar
                 </button>
             </form>
         {% endif %}
 
-        {% if login_enabled %}
-            <div class="mt-6 flex justify-center">
-                <div id="g_id_onload"
-                     data-client_id="{{ google_client_id }}"
-                     data-callback="handleCredentialResponse"
-                     data-auto_prompt="false"></div>
-                <div class="g_id_signin"
-                     data-type="standard"
-                     data-size="large"
-                     data-theme="outline"
-                     data-text="signin_with"
-                     data-shape="rectangular"
-                     data-logo_alignment="left"></div>
-            </div>
-            <script src="https://accounts.google.com/gsi/client" async defer></script>
-        {% elif not local_password_login_enabled %}
-            <p class="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
-                O acesso está desativado até que o login local ou o login Google sejam configurados.
-            </p>
-        {% endif %}
+        <div class="mt-6">
+            {% if login_enabled %}
+                <div class="flex justify-center">
+                    <div id="g_id_onload"
+                         data-client_id="{{ google_client_id }}"
+                         data-callback="handleCredentialResponse"
+                         data-auto_prompt="false"></div>
+                    <div class="g_id_signin"
+                         data-type="standard"
+                         data-size="large"
+                         data-theme="outline"
+                         data-text="signin_with"
+                         data-shape="rectangular"
+                         data-logo_alignment="left"></div>
+                </div>
+                <script src="https://accounts.google.com/gsi/client" async defer></script>
+            {% else %}
+                <button type="button" disabled aria-describedby="google-login-status"
+                        class="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-500 opacity-70">
+                    <span aria-hidden="true" class="text-lg font-bold text-blue-600">G</span>
+                    Entrar com sua conta Google
+                </button>
+                <p id="google-login-status" class="mt-2 text-center text-xs text-gray-500">
+                    Login Google indisponível: falta configurar o cliente OAuth neste ambiente.
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="mt-6 flex items-center justify-between border-t border-gray-100 pt-5 text-sm">
+            <a href="{% url 'password_reset' %}" class="font-medium text-brand-dark underline-offset-4 hover:underline">
+                Esqueceu a senha?
+            </a>
+            <a href="{% url 'cadastro' %}" class="font-semibold text-accent-dark underline-offset-4 hover:underline">
+                Cadastrar
+            </a>
+        </div>
+        <p class="mt-5 text-center text-xs text-gray-500">
+            Novos cadastros precisam da aprovação de uma mentora.
+        </p>
     </main>
     <script>
         function getCookie(name) {

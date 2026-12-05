@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turmas | QuiX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900">
+    <main class="mx-auto max-w-5xl p-6">
+        <nav class="flex items-center justify-between">
+            <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
+            <div class="flex items-center gap-5">
+                <a href="{% url 'admin_alunas' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Alunas</a>
+                <a href="{% url 'admin_resultados' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Resultados</a>
+                <a href="{% url 'turma_lista' %}" class="text-sm font-semibold text-green-700">Turmas</a>
+                <a href="{% url 'perfil' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Meu perfil</a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="text-sm font-medium text-green-700" type="submit">Sair</button>
+                </form>
+            </div>
+        </nav>
+
+        <header class="mt-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="font-semibold text-green-700">Área administrativa</p>
+                <h1 class="mt-2 text-3xl font-bold">Turmas</h1>
+                <p class="mt-1 text-sm text-gray-600">
+                    Organize as turmas e atribua cada aluna na tela de edição.
+                </p>
+            </div>
+            <a href="{% url 'turma_nova' %}"
+               class="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800">
+                Nova turma
+            </a>
+        </header>
+
+        {% for message in messages %}
+            <p class="mt-4 rounded-lg p-3 text-sm {% if message.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-green-50 text-green-800{% endif %}" role="status">
+                {{ message }}
+            </p>
+        {% endfor %}
+
+        <section class="mt-8 rounded-xl border bg-white p-6 shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b text-gray-500">
+                            <th class="py-3 pr-4">Turma</th>
+                            <th class="py-3 pr-4">Alunas</th>
+                            <th class="py-3">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for turma in turmas %}
+                            <tr class="border-b last:border-0">
+                                <td class="py-3 pr-4 font-medium">{{ turma.nome }}</td>
+                                <td class="py-3 pr-4">{{ turma.alunas_count }}</td>
+                                <td class="py-3">
+                                    <div class="flex items-center gap-4">
+                                        <a class="font-medium text-green-700"
+                                           href="{% url 'turma_editar' turma.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'turma_remover' turma.pk %}"
+                                              onsubmit="return confirm('Remover esta turma? Turmas com alunas vinculadas não podem ser removidas.')">
+                                            {% csrf_token %}
+                                            <button class="font-medium text-red-700" type="submit">Remover</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td class="py-5 text-gray-500" colspan="3">
+                                    Nenhuma turma cadastrada. Crie uma para atribuí-la às alunas.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <a class="mt-6 inline-block text-sm font-medium text-green-700"
+           href="{% url 'admin_alunas' %}">Voltar para alunas</a>
+    </main>
+</body>
+</html>

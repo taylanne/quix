@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar | QuiX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { light: "#E6F7F6", DEFAULT: "#0BB4AA", dark: "#08877F" },
+                        accent: { light: "#FDECEA", DEFAULT: "#F15F4E", dark: "#D9412F" },
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+<body class="flex min-h-screen items-center justify-center bg-brand-light px-4 py-10 font-sans text-gray-900">
+    <main class="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 shadow-xl shadow-brand/10">
+        <a href="{% url 'home' %}" class="text-3xl font-bold text-brand-dark">QuiX</a>
+        <h1 class="mt-6 text-2xl font-bold">Solicitar cadastro</h1>
+        <p class="mt-2 text-sm text-gray-600">
+            Preencha seus dados. Uma mentora precisa aprovar sua conta antes do primeiro acesso.
+        </p>
+
+        <form method="post" class="mt-6 grid gap-4">
+            {% csrf_token %}
+            {% for field in form %}
+                {% if field.name == "tipo_solicitado" %}
+                    <fieldset class="grid gap-2 text-sm">
+                        <legend class="font-medium">{{ field.label }}</legend>
+                        <div class="grid grid-cols-2 gap-3">
+                            {% for choice in field %}
+                                <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 p-3 hover:border-brand">
+                                    {{ choice.tag }}
+                                    <span>{{ choice.choice_label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% for error in field.errors %}
+                            <span class="text-sm text-accent-dark">{{ error }}</span>
+                        {% endfor %}
+                    </fieldset>
+                {% elif field.name == "mentora_responsavel" %}
+                    <label class="grid gap-1 text-sm font-medium">
+                        {{ field.label }}
+                        {{ field }}
+                        {% if not mentoras_disponiveis %}
+                            <span class="text-sm text-accent-dark">
+                                Não há mentoras disponíveis para receber solicitações no momento.
+                            </span>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <span class="text-sm text-accent-dark">{{ error }}</span>
+                        {% endfor %}
+                    </label>
+                {% else %}
+                    <label class="grid gap-1 text-sm font-medium">
+                        {{ field.label }}
+                        {{ field }}
+                        {% for error in field.errors %}
+                            <span class="text-sm text-accent-dark">{{ error }}</span>
+                        {% endfor %}
+                    </label>
+                {% endif %}
+            {% endfor %}
+            {% if form.non_field_errors %}
+                <div class="rounded-lg bg-accent-light p-3 text-sm text-accent-dark" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+            <button type="submit" {% if not mentoras_disponiveis %}disabled{% endif %}
+                    class="rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+                Enviar solicitação
+            </button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-gray-600">
+            Já tem cadastro?
+            <a href="{% url 'login' %}" class="font-semibold text-brand-dark hover:underline">Entrar</a>
+        </p>
+    </main>
+</body>
+</html>
