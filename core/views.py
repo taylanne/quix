@@ -1,3 +1,4 @@
+import csv
 import json
 
 from django.conf import settings
@@ -6,9 +7,16 @@ from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
-from django.http import Http404, HttpResponseForbidden, JsonResponse
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseForbidden,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
@@ -38,6 +46,7 @@ from .resultados import (
     consultar_resultados_mentora,
     historico_aluna,
     resumo_desempenho_aluna,
+    resumo_pendencias_mentora,
 )
 
 User = get_user_model()
@@ -494,21 +503,44 @@ def remover_aluna(request, user_id):
 
 @mentor_required
 def admin_resultados(request):
-    fase_id = request.GET.get("fase") or None
-    quiz_id = request.GET.get("quiz") or None
-    aluna_id = request.GET.get("aluna") or None
+    filtros = _filtros_resultados(request)
+    if filtros is None:
+        return HttpResponseBadRequest("Filtro de resultados inválido.")
 
     resultados = consultar_resultados_mentora(
-        fase_id=fase_id,
-        quiz_id=quiz_id,
-        aluna_id=aluna_id,
+        **filtros,
     )
+    if request.GET.get("formato") == "csv":
+        return _exportar_resultados_csv(resultados)
 
+    acertos_gerais = sum(resultado["acertos"] for resultado in resultados)
+    total_questoes_geral = sum(resultado["total"] for resultado in resultados)
     media_geral = (
-        round(sum(r["nota_percentual"] for r in resultados) / len(resultados))
-        if resultados
+        round(acertos_gerais / total_questoes_geral * 100)
+        if total_questoes_geral
         else 0
     )
+
+    alunas_queryset = _alunas_ativas()
+    if filtros["turma_id"] == "sem-turma":
+        alunas_queryset = alunas_queryset.filter(perfil__turma__isnull=True)
+    elif filtros["turma_id"]:
+        alunas_queryset = alunas_queryset.filter(perfil__turma_id=filtros["turma_id"])
+    if filtros["aluna_id"]:
+        alunas_queryset = alunas_queryset.filter(pk=filtros["aluna_id"])
+    alunas = list(alunas_queryset.order_by("first_name", "email"))
+
+    quizzes_queryset = (
+        Quiz.objects.filter(perguntas__isnull=False)
+        .select_related("fase")
+        .distinct()
+    )
+    if filtros["fase_id"]:
+        quizzes_queryset = quizzes_queryset.filter(fase_id=filtros["fase_id"])
+    if filtros["quiz_id"]:
+        quizzes_queryset = quizzes_queryset.filter(pk=filtros["quiz_id"])
+    quizzes = list(quizzes_queryset)
+    resumo_pendencias = resumo_pendencias_mentora(alunas, quizzes)
 
     return render(
         request,
@@ -516,13 +548,18 @@ def admin_resultados(request):
         {
             "resultados": resultados,
             "media_geral": media_geral,
+            "acertos_gerais": acertos_gerais,
+            "total_questoes_geral": total_questoes_geral,
+            "resumo_pendencias": resumo_pendencias,
             "fases": Fase.objects.all(),
             "quizzes": Quiz.objects.select_related("fase").all(),
-            "alunas": _alunas_ativas().order_by("first_name", "email"),
+            "alunas": alunas,
+            "turmas": Turma.objects.all(),
             "filtros": {
-                "fase": str(fase_id or ""),
-                "quiz": str(quiz_id or ""),
-                "aluna": str(aluna_id or ""),
+                "fase": str(filtros["fase_id"] or ""),
+                "quiz": str(filtros["quiz_id"] or ""),
+                "aluna": str(filtros["aluna_id"] or ""),
+                "turma": str(filtros["turma_id"] or ""),
             },
         },
     )
@@ -530,19 +567,81 @@ def admin_resultados(request):
 
 @mentor_required
 def api_resultados(request):
-    fase_id = request.GET.get("fase") or None
-    quiz_id = request.GET.get("quiz") or None
-    aluna_id = request.GET.get("aluna") or None
+    filtros = _filtros_resultados(request)
+    if filtros is None:
+        return HttpResponseBadRequest("Filtro de resultados inválido.")
 
-    resultados = consultar_resultados_mentora(
-        fase_id=fase_id,
-        quiz_id=quiz_id,
-        aluna_id=aluna_id,
-    )
+    resultados = consultar_resultados_mentora(**filtros)
     for r in resultados:
         r["criada_em"] = r["criada_em"].isoformat()
 
     return JsonResponse({"resultados": resultados})
+
+
+def _filtros_resultados(request):
+    filtros = {
+        "fase_id": request.GET.get("fase") or None,
+        "quiz_id": request.GET.get("quiz") or None,
+        "aluna_id": request.GET.get("aluna") or None,
+        "turma_id": request.GET.get("turma") or None,
+    }
+    for campo, valor in filtros.items():
+        if (
+            valor
+            and not (campo == "turma_id" and valor == "sem-turma")
+            and not valor.isdecimal()
+        ):
+            return None
+    return filtros
+
+
+def _valor_csv_seguro(valor):
+    valor = str(valor)
+    valor_sem_espacos = valor.lstrip()
+    if valor.startswith(("\t", "\r")) or valor_sem_espacos.startswith(
+        ("=", "+", "-", "@")
+    ):
+        return "'" + valor
+    return valor
+
+
+def _exportar_resultados_csv(resultados):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="resultados-quix.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow(
+        [
+            "Turma",
+            "Aluna",
+            "E-mail",
+            "Fase",
+            "Quiz",
+            "Acertos",
+            "Questões",
+            "Nota (%)",
+            "Tentativas",
+            "Data oficial",
+        ]
+    )
+    for resultado in resultados:
+        writer.writerow(
+            [
+                _valor_csv_seguro(resultado["turma_nome"]),
+                _valor_csv_seguro(resultado["aluna_nome"]),
+                _valor_csv_seguro(resultado["aluna_email"]),
+                _valor_csv_seguro(
+                    f'Fase {resultado["fase_numero"]} - {resultado["fase_nome"]}'
+                ),
+                _valor_csv_seguro(resultado["quiz_tipo_label"]),
+                resultado["acertos"],
+                resultado["total"],
+                resultado["nota_percentual"],
+                resultado["tentativas_total"],
+                timezone.localtime(resultado["criada_em"]).strftime("%d/%m/%Y %H:%M"),
+            ]
+        )
+    return response
 
 
 

@@ -32,6 +32,7 @@ O QuiX é uma alternativa própria, gratuita, simples de usar e adaptada às nec
 - Cadastro e gerenciamento de turmas e alunas
 - Criação e edição de perguntas pelas mentoras
 - Visualização do desempenho por aluna e por turma
+- Resultados com filtro por turma, acompanhamento de quizzes pendentes, média ponderada e exportação CSV
 - Foto de perfil editável para alunas e mentoras
 
 # Tecnologias que serão utilizadas
@@ -297,7 +298,7 @@ flowchart LR
 | Mentora | Fases | Lista das fases da Jornada, em ordem |
 | Mentora | Detalhe da fase | Dados da fase, acesso aos dois quizzes e datas de liberação de cada quiz por turma |
 | Mentora | Editor de quiz | Perguntas, alternativas e imagens do quiz teórico ou prático |
-| Mentora | Resultados | Desempenho por turma, fase, quiz e aluna |
+| Mentora | Resultados | Desempenho por turma, fase, quiz e aluna, pendências, média ponderada e exportação CSV |
 
 ## Rotas
 
@@ -370,4 +371,4 @@ Ficam para depois do MVP:
 - Ranking da turma e conquistas (medalhas, sequências de acertos)
 - Outros tipos de pergunta, como verdadeiro ou falso e associação
 - Importação de alunas por planilha
-- Exportação dos resultados em planilha ou PDF
+- Exportação dos resultados em PDF

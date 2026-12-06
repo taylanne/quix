@@ -14,7 +14,7 @@ from django.urls import reverse
 from google.auth.exceptions import GoogleAuthError
 from PIL import Image
 
-from .models import Fase, PerfilUsuario, Tentativa, Turma
+from .models import Fase, PerfilUsuario, Pergunta, Tentativa, Turma
 
 User = get_user_model()
 
@@ -945,3 +945,139 @@ class DemoSeedCommandTests(TestCase):
         self.assertFalse(
             User.objects.filter(email="aluna.demo@example.com").exists()
         )
+
+
+@override_settings(QUIX_DEVELOPER_EMAILS=("mentor@example.org",))
+class ResultadosMentoraTests(TestCase):
+    def setUp(self):
+        self.mentor = self.criar_usuario(
+            "mentor@example.org",
+            PerfilUsuario.Tipo.MENTORA,
+            is_staff=True,
+        )
+        self.client.force_login(self.mentor)
+
+    def criar_usuario(self, email, tipo, **kwargs):
+        usuario = User.objects.create_user(
+            username=email,
+            email=email,
+            password="not-used-for-login",
+            **kwargs,
+        )
+        usuario.perfil.tipo = tipo
+        usuario.perfil.cadastro_pendente = False
+        usuario.perfil.save(update_fields=["tipo", "cadastro_pendente"])
+        return usuario
+
+    def criar_aluna(self, email, nome, turma):
+        aluna = self.criar_usuario(
+            email,
+            PerfilUsuario.Tipo.ALUNA,
+            first_name=nome,
+        )
+        aluna.perfil.turma = turma
+        aluna.perfil.save(update_fields=["turma"])
+        return aluna
+
+    def criar_quiz(self, nome_fase, quantidade_perguntas=1):
+        fase = Fase.objects.create(
+            numero=Fase.objects.count() + 1,
+            nome=nome_fase,
+        )
+        quiz = fase.quizzes.get(tipo="teorico")
+        for ordem in range(quantidade_perguntas):
+            Pergunta.objects.create(
+                quiz=quiz,
+                enunciado=f"Pergunta {ordem + 1}",
+                ordem=ordem + 1,
+            )
+        return quiz
+
+    def criar_tentativa_oficial(self, aluna, quiz, acertos, total):
+        return Tentativa.objects.create(
+            aluna=aluna,
+            quiz=quiz,
+            acertos=acertos,
+            total=total,
+        )
+
+    def test_turma_filter_limits_results_and_lists_unanswered_quizzes(self):
+        turma = Turma.objects.create(nome="Turma Azul")
+        outra_turma = Turma.objects.create(nome="Turma Verde")
+        ana = self.criar_aluna("ana@example.org", "Ana", turma)
+        bia = self.criar_aluna("bia@example.org", "Bia", turma)
+        clara = self.criar_aluna("clara@example.org", "Clara", outra_turma)
+        quiz = self.criar_quiz("Lógica")
+        self.criar_tentativa_oficial(ana, quiz, acertos=1, total=1)
+        self.criar_tentativa_oficial(clara, quiz, acertos=0, total=1)
+
+        response = self.client.get(
+            reverse("admin_resultados"),
+            {"turma": turma.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [resultado["aluna_nome"] for resultado in response.context["resultados"]],
+            ["Ana"],
+        )
+        self.assertEqual(response.context["resumo_pendencias"]["respostas_previstas"], 2)
+        self.assertEqual(response.context["resumo_pendencias"]["respostas_realizadas"], 1)
+        self.assertEqual(
+            response.context["resumo_pendencias"]["alunas_pendentes"][0]["nome"],
+            "Bia",
+        )
+        self.assertNotContains(response, "Clara")
+
+        api_response = self.client.get(
+            reverse("api_resultados"),
+            {"turma": turma.pk},
+        )
+        self.assertEqual(
+            [resultado["aluna_nome"] for resultado in api_response.json()["resultados"]],
+            ["Ana"],
+        )
+
+    def test_average_is_weighted_by_number_of_questions(self):
+        turma = Turma.objects.create(nome="Turma Azul")
+        ana = self.criar_aluna("ana@example.org", "Ana", turma)
+        quiz_curto = self.criar_quiz("Quiz curto", quantidade_perguntas=1)
+        quiz_longo = self.criar_quiz("Quiz longo", quantidade_perguntas=9)
+        self.criar_tentativa_oficial(ana, quiz_curto, acertos=1, total=1)
+        self.criar_tentativa_oficial(ana, quiz_longo, acertos=0, total=9)
+
+        response = self.client.get(
+            reverse("admin_resultados"),
+            {"turma": turma.pk},
+        )
+
+        self.assertEqual(response.context["media_geral"], 10)
+        self.assertEqual(response.context["acertos_gerais"], 1)
+        self.assertEqual(response.context["total_questoes_geral"], 10)
+
+    def test_csv_export_uses_filters_and_escapes_spreadsheet_formulas(self):
+        turma = Turma.objects.create(nome="Turma Azul")
+        outra_turma = Turma.objects.create(nome="Turma Verde")
+        aluna = self.criar_aluna(
+            "ana@example.org",
+            '=HYPERLINK("https://example.org","Ana")',
+            turma,
+        )
+        outra_aluna = self.criar_aluna("bia@example.org", "Bia", outra_turma)
+        quiz = self.criar_quiz("Lógica")
+        self.criar_tentativa_oficial(aluna, quiz, acertos=1, total=1)
+        self.criar_tentativa_oficial(outra_aluna, quiz, acertos=0, total=1)
+
+        response = self.client.get(
+            reverse("admin_resultados"),
+            {"turma": turma.pk, "formato": "csv"},
+        )
+
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("attachment; filename=", response["Content-Disposition"])
+        conteudo = response.content.decode("utf-8-sig")
+        linhas = conteudo.splitlines()
+        self.assertEqual(len(linhas), 2)
+        self.assertIn("Turma Azul", linhas[1])
+        self.assertIn("'=HYPERLINK", linhas[1])
+        self.assertNotIn("Turma Verde", conteudo)

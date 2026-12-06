@@ -74,11 +74,16 @@ def historico_aluna(aluna):
         )
     return itens
 
-def consultar_resultados_mentora(fase_id=None, quiz_id=None, aluna_id=None):
+def consultar_resultados_mentora(
+    fase_id=None,
+    quiz_id=None,
+    aluna_id=None,
+    turma_id=None,
+):
     """Retorna as tentativas oficiais (1ª tentativa) filtradas para a mentora."""
     qs = (
         Tentativa.objects.filter(oficial=True)
-        .select_related("aluna", "quiz", "quiz__fase")
+        .select_related("aluna", "aluna__perfil__turma", "quiz", "quiz__fase")
         .order_by("quiz__fase__numero", "-quiz__tipo", "aluna__first_name", "aluna__email")
     )
 
@@ -88,6 +93,10 @@ def consultar_resultados_mentora(fase_id=None, quiz_id=None, aluna_id=None):
         qs = qs.filter(quiz_id=quiz_id)
     if aluna_id:
         qs = qs.filter(aluna_id=aluna_id)
+    if turma_id == "sem-turma":
+        qs = qs.filter(aluna__perfil__turma__isnull=True)
+    elif turma_id:
+        qs = qs.filter(aluna__perfil__turma_id=turma_id)
 
     # Conta total de tentativas (oficial + treinos) por par (aluna, quiz)
     contagens = {
@@ -98,12 +107,15 @@ def consultar_resultados_mentora(fase_id=None, quiz_id=None, aluna_id=None):
     resultados = []
     for t in qs:
         nota_percentual = round((t.acertos / t.total) * 100) if t.total > 0 else 0
+        perfil = getattr(t.aluna, "perfil", None)
+        turma = perfil.turma if perfil else None
         resultados.append(
             {
                 "id": t.id,
                 "aluna_id": t.aluna_id,
                 "aluna_nome": t.aluna.get_full_name() or t.aluna.email,
                 "aluna_email": t.aluna.email,
+                "turma_nome": turma.nome if turma else "Sem turma",
                 "fase_id": t.quiz.fase_id,
                 "fase_numero": t.quiz.fase.numero,
                 "fase_nome": t.quiz.fase.nome,
@@ -119,3 +131,52 @@ def consultar_resultados_mentora(fase_id=None, quiz_id=None, aluna_id=None):
         )
 
     return resultados
+
+
+def resumo_pendencias_mentora(alunas, quizzes):
+    """Resume quizzes respondidos e pendentes entre as alunas e quizzes filtrados."""
+    alunas = list(alunas)
+    quizzes = list(quizzes)
+    pares_previstos = len(alunas) * len(quizzes)
+
+    if not alunas or not quizzes:
+        return {
+            "respostas_previstas": pares_previstos,
+            "respostas_realizadas": 0,
+            "percentual_conclusao": 0,
+            "alunas_pendentes": [],
+        }
+
+    respostas_realizadas = set(
+        Tentativa.objects.filter(
+            oficial=True,
+            aluna_id__in=[aluna.pk for aluna in alunas],
+            quiz_id__in=[quiz.pk for quiz in quizzes],
+        ).values_list("aluna_id", "quiz_id")
+    )
+    alunas_pendentes = []
+
+    for aluna in alunas:
+        quizzes_pendentes = [
+            {
+                "id": quiz.pk,
+                "label": f"Fase {quiz.fase.numero} - {quiz.fase.nome} ({quiz.get_tipo_display()})",
+            }
+            for quiz in quizzes
+            if (aluna.pk, quiz.pk) not in respostas_realizadas
+        ]
+        if quizzes_pendentes:
+            alunas_pendentes.append(
+                {
+                    "nome": aluna.get_full_name() or aluna.email,
+                    "quizzes": quizzes_pendentes,
+                }
+            )
+
+    total_realizadas = len(respostas_realizadas)
+    return {
+        "respostas_previstas": pares_previstos,
+        "respostas_realizadas": total_realizadas,
+        "percentual_conclusao": round(total_realizadas / pares_previstos * 100),
+        "alunas_pendentes": alunas_pendentes,
+    }
