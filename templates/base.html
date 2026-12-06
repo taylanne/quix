@@ -39,6 +39,11 @@
             },
         };
     </script>
+    <style>
+        h1, h2, h3 {
+            font-family: "Cardo", serif;
+        }
+    </style>
 </head>
 
 <body class="min-h-screen flex flex-col bg-gray-50 font-sans text-gray-900">
@@ -46,7 +51,7 @@
     <!-- NAVBAR -->
     {% with url_name=request.resolver_match.url_name %}
     <header class="bg-brand text-white shadow-sm">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
 
             <!-- Logo -->
             <a href="{% url 'home' %}"
@@ -55,44 +60,66 @@
             </a>
 
             <!-- Menu -->
-            <nav class="hidden md:flex items-center gap-8 text-sm">
-                <a href="{% url 'home' %}"
-                   class="{% if url_name == 'home' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
-                    Início
-                </a>
-
-                <a href="{% url 'home' %}#sobre"
-                   class="text-white/80 hover:text-white">
-                    Sobre
-                </a>
-
-                <a href="{% url 'home' %}#funcionalidades"
-                   class="text-white/80 hover:text-white">
-                    Funcionalidades
-                </a>
+            <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                {% if user.is_authenticated %}
+                    {% if user.perfil.tipo == "mentora" %}
+                        <a href="{% url 'admin_alunas' %}"
+                           class="{% if url_name == 'admin_alunas' or url_name == 'editar_aluna' or url_name == 'aprovar_cadastro' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Alunas
+                        </a>
+                        <a href="{% url 'fase_lista' %}"
+                           class="{% if url_name == 'fase_lista' or url_name == 'fase_nova' or url_name == 'fase_detalhe' or url_name == 'fase_editar' or url_name == 'quiz_editar' or url_name == 'pergunta_editar' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Fases
+                        </a>
+                        <a href="{% url 'turma_lista' %}"
+                           class="{% if url_name == 'turma_lista' or url_name == 'turma_nova' or url_name == 'turma_editar' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Turmas
+                        </a>
+                        <a href="{% url 'admin_resultados' %}"
+                           class="{% if url_name == 'admin_resultados' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Resultados
+                        </a>
+                    {% else %}
+                        <a href="{% url 'aluna_dashboard' %}"
+                           class="{% if url_name == 'aluna_dashboard' or url_name == 'fase_aluna' or url_name == 'quiz_responder' or url_name == 'quiz_resultado' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Minha área
+                        </a>
+                        <a href="{% url 'historico' %}"
+                           class="{% if url_name == 'historico' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                            Histórico
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'home' %}"
+                       class="{% if url_name == 'home' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                        Início
+                    </a>
+                    <a href="{% url 'home' %}#sobre" class="text-white/80 hover:text-white">Sobre</a>
+                    <a href="{% url 'home' %}#funcionalidades" class="text-white/80 hover:text-white">Funcionalidades</a>
+                {% endif %}
             </nav>
 
             <!-- Login -->
             <div class="flex items-center gap-3">
                 {% if user.is_authenticated %}
                     <a href="{% url 'perfil' %}"
-                       class="px-4 py-2 font-medium {% if url_name == 'perfil' %}underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                       class="px-2 py-2 text-sm font-medium {% if url_name == 'perfil' %}underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
                         Meu perfil
                     </a>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
-                        <button class="bg-white text-brand-dark font-semibold px-5 py-2 rounded-lg hover:bg-brand-light transition"
+                        <button class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light"
                                 type="submit">
                             Sair
                         </button>
                     </form>
                 {% else %}
                     <a href="{% url 'login' %}"
-                       class="px-4 py-2 font-medium text-white/80 hover:text-white">
+                       class="px-2 py-2 text-sm font-medium text-white/80 hover:text-white">
                         Entrar
                     </a>
                     <a href="{% url 'login' %}"
-                       class="bg-white text-brand-dark font-semibold px-5 py-2 rounded-lg hover:bg-brand-light transition">
+                       class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light">
                         Acesso da equipe
                     </a>
                 {% endif %}
@@ -101,9 +128,9 @@
     </header>
     {% endwith %}
 
-    <main class="flex-1">
+    <div class="flex-1">
         {% block content %}{% endblock %}
-    </main>
+    </div>
 
     <footer class="border-t bg-white">
         <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col items-center gap-4 text-center

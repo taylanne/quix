@@ -1,35 +1,16 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alunas | QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-gray-50 text-gray-900">
-    <main class="mx-auto max-w-5xl p-6">
-        <nav class="flex items-center justify-between">
-            <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
-            <div class="flex items-center gap-5">
-                <a href="{% url 'admin_alunas' %}#cadastros-pendentes" class="text-sm font-semibold text-green-700">Cadastros pendentes</a>
-                <a href="{% url 'admin_alunas' %}" class="text-sm font-semibold text-green-700">Alunas</a>
-                <a href="{% url 'admin_resultados' %}" class="text-sm font-medium text-green-700">Resultados</a>
-                <a href="{% url 'turma_lista' %}" class="text-sm font-medium text-green-700">Turmas</a>
-                <a href="{% url 'perfil' %}" class="text-sm font-medium text-green-700">Meu perfil</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button class="text-sm font-medium text-green-700" type="submit">Sair</button>
-                </form>
-            </div>
-        </nav>
+{% extends "base.html" %}
 
-        <header class="mt-10">
-            <p class="font-semibold text-green-700">Área administrativa</p>
-            <h1 class="mt-2 text-3xl font-bold">Alunas</h1>
+{% block title %}Alunas | QuiX{% endblock %}
+
+{% block content %}
+    <main class="mx-auto max-w-7xl px-6 py-10">
+        <header>
+            <p class="font-semibold text-brand-dark">Área administrativa</p>
+            <h1 class="mt-2 font-heading text-3xl font-bold">Alunas</h1>
         </header>
 
         {% for message in messages %}
-            <p class="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ message }}</p>
+            <p class="mt-4 rounded-lg bg-brand-light p-3 text-sm text-brand-dark">{{ message }}</p>
         {% endfor %}
 
         <section id="cadastros-pendentes" class="mt-8 rounded-xl border bg-white p-6 shadow-sm">
@@ -57,7 +38,7 @@
                                     <form method="post" action="{% url 'aprovar_cadastro' cadastro.usuario_id %}"
                                           onsubmit="return confirm('Aprovar esta solicitação?')">
                                         {% csrf_token %}
-                                        <button class="font-semibold text-green-700 hover:underline" type="submit">
+                                        <button class="font-semibold text-brand-dark hover:underline" type="submit">
                                             Aprovar
                                         </button>
                                     </form>
@@ -101,7 +82,7 @@
                                 <td class="py-3 pr-4">{{ aluna.perfil.turma|default:"Sem turma" }}</td>
                                 <td class="py-3">
                                     <div class="flex items-center gap-4">
-                                        <a class="font-medium text-green-700"
+                                        <a class="font-medium text-brand-dark"
                                            href="{% url 'editar_aluna' aluna.pk %}">Editar</a>
                                         <form method="post" action="{% url 'remover_aluna' aluna.pk %}"
                                               onsubmit="return confirm('Remover o acesso desta aluna?')">
@@ -121,8 +102,7 @@
             </div>
         </section>
 
-        <a class="mt-6 inline-block text-sm font-medium text-green-700"
+        <a class="mt-6 inline-block text-sm font-medium text-brand-dark"
            href="{% url 'admin:index' %}">Gerenciar conteúdo do QuiX</a>
     </main>
-</body>
-</html>
+{% endblock %}

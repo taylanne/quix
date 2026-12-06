@@ -5,9 +5,9 @@
         <div class="mt-4 space-y-3">
             {% for item in fases %}
                 <a href="{% url 'fase_aluna' item.fase.id %}"
-                   class="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-green-700">
-                    <p class="text-sm font-semibold text-green-700">Fase {{ item.fase.numero }}</p>
-                    <p class="text-lg font-bold">{{ item.fase.nome }}</p>
+                   class="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-brand">
+                   <p class="text-sm font-semibold text-brand-dark">Fase {{ item.fase.numero }}</p>
+                   <p class="font-heading text-lg font-bold">{{ item.fase.nome }}</p>
                     <p class="mt-2 text-sm text-gray-600">
                         {% for q in item.quizzes %}
                             Quiz {{ q.quiz.get_tipo_display|lower }}:

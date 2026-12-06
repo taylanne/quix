@@ -1,36 +1,18 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resultados | QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-gray-50 text-gray-900">
-    <main class="mx-auto max-w-5xl p-6">
-        <nav class="flex items-center justify-between">
-            <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
-            <div class="flex items-center gap-5">
-                <a href="{% url 'admin_alunas' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Alunas</a>
-                <a href="{% url 'admin_resultados' %}" class="text-sm font-semibold text-green-700">Resultados</a>
-                <a href="{% url 'turma_lista' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Turmas</a>
-                <a href="{% url 'perfil' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Meu perfil</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button class="text-sm font-medium text-green-700" type="submit">Sair</button>
-                </form>
-            </div>
-        </nav>
+{% extends "base.html" %}
 
-        <header class="mt-10 flex flex-wrap items-end justify-between gap-4">
+{% block title %}Resultados | QuiX{% endblock %}
+
+{% block content %}
+    <main class="mx-auto max-w-7xl px-6 py-10">
+        <header class="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <p class="font-semibold text-green-700">Área administrativa</p>
-                <h1 class="mt-2 text-3xl font-bold">Resultados Oficiais</h1>
+                <p class="font-semibold text-brand-dark">Área administrativa</p>
+                <h1 class="mt-2 font-heading text-3xl font-bold">Resultados Oficiais</h1>
                 <p class="mt-1 text-sm text-gray-600">Notas referentes à primeira tentativa de cada aluna.</p>
             </div>
             <div class="rounded-xl border bg-white px-5 py-3 shadow-sm">
                 <p class="text-xs font-medium uppercase text-gray-500">Média do filtro atual</p>
-                <p class="text-2xl font-bold text-green-700">{{ media_geral }}%</p>
+                <p class="text-2xl font-bold text-brand-dark">{{ media_geral }}%</p>
             </div>
         </header>
 
@@ -74,7 +56,7 @@
                 </label>
 
                 <div class="flex gap-2">
-                    <button type="submit" class="w-full rounded-lg bg-green-700 px-4 py-2.5 font-semibold text-white hover:bg-green-800">
+                    <button type="submit" class="w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-white hover:bg-brand-dark">
                         Filtrar
                     </button>
                     <a href="{% url 'admin_resultados' %}" class="rounded-lg border px-4 py-2.5 text-center font-medium text-gray-700 hover:bg-gray-50">
@@ -103,7 +85,7 @@
                                 <td class="py-3 pr-4 font-medium">{{ item.aluna_nome }}</td>
                                 <td class="py-3 pr-4">Fase {{ item.fase_numero }} - {{ item.fase_nome }}</td>
                                 <td class="py-3 pr-4">
-                                    <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
+                                    <span class="rounded-full bg-brand-light px-2.5 py-0.5 text-xs font-medium text-brand-dark">
                                         {{ item.quiz_tipo_label }}
                                     </span>
                                 </td>
@@ -125,5 +107,4 @@
             </div>
         </section>
     </main>
-</body>
-</html>
+{% endblock %}
