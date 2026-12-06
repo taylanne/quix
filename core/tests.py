@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.management import call_command, CommandError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -766,3 +767,60 @@ class ProfilePhotoTests(TestCase):
                     self.assertFalse(foto_anterior.exists())
                     self.assertTrue(Path(user.perfil.foto.path).is_file())
                     self.client.logout()
+
+
+class DemoSeedCommandTests(TestCase):
+    @override_settings(DEBUG=True, QUIX_LOCAL_DEMO_PASSWORD="demo-password")
+    def test_seed_command_creates_anonymous_data_idempotently(self):
+        call_command("seed_demo_data")
+        call_command("seed_demo_data")
+
+        mentora = User.objects.get(email="mentora.demo@example.com")
+        aluna = User.objects.get(email="aluna.demo@example.com")
+        self.assertTrue(mentora.check_password("demo-password"))
+        self.assertTrue(aluna.check_password("demo-password"))
+        self.assertTrue(mentora.is_staff)
+        self.assertFalse(mentora.is_superuser)
+        self.assertFalse(aluna.is_staff)
+        self.assertFalse(aluna.is_superuser)
+        self.assertFalse(mentora.perfil.cadastro_pendente)
+        self.assertFalse(aluna.perfil.cadastro_pendente)
+        self.assertEqual(aluna.perfil.turma.nome, "Turma de demonstração")
+        self.assertEqual(aluna.perfil.mentora_responsavel, mentora.perfil)
+
+        fase = Fase.objects.get(
+            nome="Introdução à programação (demonstração)"
+        )
+        self.assertEqual(fase.quizzes.count(), 2)
+        self.assertEqual(
+            sum(quiz.perguntas.count() for quiz in fase.quizzes.all()),
+            2,
+        )
+        self.assertEqual(
+            Tentativa.objects.filter(aluna=aluna, oficial=True).count(),
+            2,
+        )
+        self.assertEqual(
+            Tentativa.objects.filter(aluna=aluna, respostas__isnull=False)
+            .distinct()
+            .count(),
+            2,
+        )
+        self.assertEqual(
+            User.objects.filter(
+                email__in=(
+                    "mentora.demo@example.com",
+                    "aluna.demo@example.com",
+                )
+            ).count(),
+            2,
+        )
+
+    @override_settings(DEBUG=False)
+    def test_seed_command_refuses_to_run_outside_debug_mode(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo_data")
+
+        self.assertFalse(
+            User.objects.filter(email="aluna.demo@example.com").exists()
+        )

@@ -98,6 +98,14 @@ No modo de desenvolvimento, uma base de dados vazia recebe automaticamente a con
 
 A conta de demonstração não é recriada se o banco já tiver outros usuários.
 
+Para criar dados fictícios de demonstração (turma, mentora, aluna, quizzes e resultados), rode:
+
+```bash
+python manage.py seed_demo_data
+```
+
+O comando é idempotente e só funciona com `DEBUG=True` e SQLite. As contas `mentora.demo@example.com` e `aluna.demo@example.com` usam o valor de `QUIX_LOCAL_DEMO_PASSWORD` (por padrão, `teste123@`). Esses dados são sintéticos e não são copiados do banco local.
+
 ### 6. Rodar o servidor
 
 ```bash
