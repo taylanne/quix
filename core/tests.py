@@ -776,17 +776,49 @@ class DemoSeedCommandTests(TestCase):
         call_command("seed_demo_data")
 
         mentora = User.objects.get(email="mentora.demo@example.com")
+        mentora2 = User.objects.get(email="mentora2.demo@example.com")
         aluna = User.objects.get(email="aluna.demo@example.com")
         self.assertTrue(mentora.check_password("demo-password"))
+        self.assertTrue(mentora2.check_password("demo-password"))
         self.assertTrue(aluna.check_password("demo-password"))
         self.assertTrue(mentora.is_staff)
+        self.assertTrue(mentora2.is_staff)
         self.assertFalse(mentora.is_superuser)
         self.assertFalse(aluna.is_staff)
         self.assertFalse(aluna.is_superuser)
         self.assertFalse(mentora.perfil.cadastro_pendente)
+        self.assertFalse(mentora2.perfil.cadastro_pendente)
         self.assertFalse(aluna.perfil.cadastro_pendente)
         self.assertEqual(aluna.perfil.turma.nome, "Turma de demonstração")
         self.assertEqual(aluna.perfil.mentora_responsavel, mentora.perfil)
+
+        alunas = User.objects.filter(
+            email__in=(
+                "aluna.demo@example.com",
+                "bia.demo@example.com",
+                "clara.demo@example.com",
+                "duda.demo@example.com",
+            )
+        )
+        self.assertEqual(alunas.count(), 4)
+        self.assertEqual(
+            User.objects.filter(
+                email__in=(
+                    "mentora.demo@example.com",
+                    "mentora2.demo@example.com",
+                    "aluna.demo@example.com",
+                    "bia.demo@example.com",
+                    "clara.demo@example.com",
+                    "duda.demo@example.com",
+                )
+            ).count(),
+            6,
+        )
+        self.assertEqual(
+            User.objects.get(email="clara.demo@example.com")
+            .perfil.mentora_responsavel,
+            mentora2.perfil,
+        )
 
         fase = Fase.objects.get(
             nome="Introdução à programação (demonstração)"
@@ -794,27 +826,36 @@ class DemoSeedCommandTests(TestCase):
         self.assertEqual(fase.quizzes.count(), 2)
         self.assertEqual(
             sum(quiz.perguntas.count() for quiz in fase.quizzes.all()),
+            4,
+        )
+        self.assertEqual(
+            Fase.objects.get(nome="Lógica e decisões (demonstração)")
+            .quizzes.count(),
             2,
         )
         self.assertEqual(
             Tentativa.objects.filter(aluna=aluna, oficial=True).count(),
-            2,
+            4,
         )
         self.assertEqual(
             Tentativa.objects.filter(aluna=aluna, respostas__isnull=False)
             .distinct()
             .count(),
-            2,
+            5,
         )
         self.assertEqual(
-            User.objects.filter(
-                email__in=(
-                    "mentora.demo@example.com",
-                    "aluna.demo@example.com",
-                )
-            ).count(),
-            2,
+            Tentativa.objects.filter(oficial=True).count(),
+            16,
         )
+        self.assertEqual(
+            Tentativa.objects.filter(aluna=aluna, oficial=False).count(),
+            1,
+        )
+        notas = {
+            tentativa.acertos / tentativa.total
+            for tentativa in Tentativa.objects.filter(oficial=True)
+        }
+        self.assertGreater(len(notas), 1)
 
     @override_settings(DEBUG=False)
     def test_seed_command_refuses_to_run_outside_debug_mode(self):

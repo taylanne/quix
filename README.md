@@ -98,13 +98,35 @@ No modo de desenvolvimento, uma base de dados vazia recebe automaticamente a con
 
 A conta de demonstração não é recriada se o banco já tiver outros usuários.
 
-Para criar dados fictícios de demonstração (turma, mentora, aluna, quizzes e resultados), rode:
+Para criar dados fictícios de demonstração (duas turmas, mentoras, alunas, fases, quizzes e resultados), rode:
 
 ```bash
 python manage.py seed_demo_data
 ```
 
-O comando é idempotente e só funciona com `DEBUG=True` e SQLite. As contas `mentora.demo@example.com` e `aluna.demo@example.com` usam o valor de `QUIX_LOCAL_DEMO_PASSWORD` (por padrão, `teste123@`). Esses dados são sintéticos e não são copiados do banco local.
+O comando é idempotente e só funciona com `DEBUG=True` e SQLite. Ele cria ou atualiza seis contas sintéticas e as associa às turmas e mentoras abaixo. Todas usam `QUIX_LOCAL_DEMO_PASSWORD` (por padrão, `teste123@`).
+
+| Nome | Perfil | E-mail | Senha local | Turma / relação |
+| --- | --- | --- | --- | --- |
+| Maya Santos | Mentora | `mentora.demo@example.com` | `teste123@` | Turma de demonstração |
+| Nina Costa | Mentora | `mentora2.demo@example.com` | `teste123@` | Turma Horizonte |
+| Lia Martins | Aluna | `aluna.demo@example.com` | `teste123@` | Turma de demonstração · Maya |
+| Bia Oliveira | Aluna | `bia.demo@example.com` | `teste123@` | Turma de demonstração · Maya |
+| Clara Ribeiro | Aluna | `clara.demo@example.com` | `teste123@` | Turma Horizonte · Nina |
+| Duda Ferreira | Aluna | `duda.demo@example.com` | `teste123@` | Turma Horizonte · Nina |
+
+O seed cria duas fases — **Introdução à programação** e **Lógica e decisões** — cada uma com quizzes teórico e prático. Os resultados oficiais de cada quiz são:
+
+| Aluna | Introdução · Teórico | Introdução · Prático | Lógica · Teórico | Lógica · Prático |
+| --- | ---: | ---: | ---: | ---: |
+| Lia Martins | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| Bia Oliveira | 1/2 (50%) | 2/2 (100%) | 1/2 (50%) | 1/2 (50%) |
+| Clara Ribeiro | 1/2 (50%) | 0/2 (0%) | 1/2 (50%) | 1/2 (50%) |
+| Duda Ferreira | 0/2 (0%) | 1/2 (50%) | 0/2 (0%) | 0/2 (0%) |
+
+Também há uma tentativa de treino para Lia no quiz teórico da primeira fase (1/2); ela não altera a nota oficial (2/2).
+
+Esses dados são exemplos fictícios, gerados pelo comando — não são copiados do seu banco. O arquivo `db.sqlite3` é ignorado pelo Git, então não precisa ser enviado: após clonar e rodar as migrações, cada pessoa pode executar `python manage.py seed_demo_data` para recriar a mesma massa local. As contas e a senha acima são apenas para desenvolvimento e demonstração; não as use em produção. Se `QUIX_LOCAL_DEMO_PASSWORD` for definida no ambiente, ela substitui a senha padrão para todas as contas do seed.
 
 ### 6. Rodar o servidor
 
