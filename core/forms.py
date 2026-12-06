@@ -111,18 +111,19 @@ class FotoPerfilForm(forms.Form):
 
 class CadastroForm(forms.Form):
     tipo_solicitado = forms.ChoiceField(
-        label="Você é mentora?",
+        label="Tipo de cadastro",
         choices=[
-            (PerfilUsuario.Tipo.ALUNA, "Não, sou aluna"),
-            (PerfilUsuario.Tipo.MENTORA, "Sim, sou mentora"),
+            (PerfilUsuario.Tipo.ALUNA, "Aluna"),
+            (PerfilUsuario.Tipo.MENTORA, "Mentora"),
         ],
         initial=PerfilUsuario.Tipo.ALUNA,
         widget=forms.RadioSelect(attrs={"class": "h-4 w-4 accent-brand"}),
     )
     mentora_responsavel = MentoraResponsavelChoiceField(
         queryset=PerfilUsuario.objects.none(),
-        label="Mentora responsável pela solicitação",
+        label="Mentora responsável",
         empty_label="Selecione uma mentora",
+        required=False,
         widget=forms.Select(attrs={"class": ESTILO_CAMPO}),
     )
     nome = forms.CharField(
@@ -178,6 +179,15 @@ class CadastroForm(forms.Form):
                 validate_password(password, user)
             except ValidationError as error:
                 self.add_error("password", error)
+        tipo_solicitado = cleaned_data.get("tipo_solicitado")
+        if tipo_solicitado == PerfilUsuario.Tipo.ALUNA:
+            if not cleaned_data.get("mentora_responsavel"):
+                self.add_error(
+                    "mentora_responsavel",
+                    "Selecione uma mentora para receber sua solicitação.",
+                )
+        elif tipo_solicitado == PerfilUsuario.Tipo.MENTORA:
+            cleaned_data["mentora_responsavel"] = None
         return cleaned_data
 
 

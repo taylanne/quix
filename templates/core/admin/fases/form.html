@@ -3,13 +3,13 @@
 {% block title %}Nova fase · QuiX{% endblock %}
 
 {% block content %}
-    <main class="mx-auto max-w-xl px-6 py-10">
+    <main class="mx-auto w-full max-w-7xl px-6 py-10">
 
         <a href="{% url 'fase_lista' %}" class="font-medium text-brand-dark">← Voltar para as fases</a>
         <h1 class="mt-4 mb-2 font-heading text-3xl font-bold">Nova fase</h1>
         <p class="text-gray-600 mb-8">O quiz teórico e o quiz prático são criados junto com a fase.</p>
 
-        <form method="post" class="bg-white border rounded-xl p-6 shadow-sm space-y-5">
+        <form method="post" class="max-w-xl space-y-5 rounded-xl border bg-white p-6 shadow-sm">
             {% csrf_token %}
 
             {% for campo in form %}

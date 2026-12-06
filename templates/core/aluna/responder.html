@@ -3,11 +3,11 @@
 {% block title %}Quiz {{ quiz.get_tipo_display|lower }} · Fase {{ quiz.fase.numero }} · QuiX{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto px-6 py-10">
+<div class="mx-auto w-full max-w-7xl px-6 py-10">
 
     <a href="{% url 'fase_aluna' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
 
-    <div class="mt-4 mb-6">
+    <div class="mt-4 mb-6 max-w-3xl">
         <p class="text-sm font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · {{ quiz.fase.nome }}</p>
         <h1 class="font-heading text-3xl font-bold">Quiz {{ quiz.get_tipo_display|lower }}</h1>
         {% if ja_respondeu %}
@@ -18,11 +18,11 @@
     </div>
 
     {% for mensagem in messages %}
-        <p class="mb-6 rounded-lg bg-accent-light px-4 py-3 text-accent-dark font-medium">{{ mensagem }}</p>
+        <p class="mb-6 max-w-3xl rounded-lg bg-accent-light px-4 py-3 font-medium text-accent-dark">{{ mensagem }}</p>
     {% endfor %}
 
     <!-- Barra de progresso -->
-    <div class="mb-6">
+    <div class="mb-6 max-w-3xl">
         <div class="flex justify-between text-sm text-gray-600 mb-1">
             <span id="progresso-texto">Pergunta 1 de {{ perguntas|length }}</span>
         </div>
@@ -31,7 +31,7 @@
         </div>
     </div>
 
-    <form method="post" action="{% url 'api_tentativas' quiz.id %}" id="form-quiz">
+    <form method="post" action="{% url 'api_tentativas' quiz.id %}" id="form-quiz" class="max-w-3xl">
         {% csrf_token %}
 
         {% for pergunta in perguntas %}

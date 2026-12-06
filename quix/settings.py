@@ -165,6 +165,10 @@ GOOGLE_OAUTH_CLIENT_ID = os.environ.get(
 )
 QUIX_LOCAL_DEMO_EMAIL = os.environ.get('QUIX_LOCAL_DEMO_EMAIL', 'jessica@teste.com.br')
 QUIX_LOCAL_DEMO_PASSWORD = os.environ.get('QUIX_LOCAL_DEMO_PASSWORD', 'teste123@')
+QUIX_ADMIN_APPROVER_EMAIL = os.environ.get(
+    "QUIX_ADMIN_APPROVER_EMAIL",
+    QUIX_LOCAL_DEMO_EMAIL,
+).strip().casefold()
 QUIX_LOCAL_PASSWORD_LOGIN = DEBUG and DB_ENGINE == 'sqlite'
 QUIX_DEVELOPER_EMAILS = tuple(
     email.strip().casefold()

@@ -8,7 +8,7 @@
         <a href="{% url 'home' %}" class="font-heading text-3xl font-bold text-brand-dark">QuiX</a>
         <h1 class="mt-6 font-heading text-2xl font-bold">Solicitar cadastro</h1>
         <p class="mt-2 text-sm text-gray-600">
-            Preencha seus dados. Uma mentora precisa aprovar sua conta antes do primeiro acesso.
+            Preencha seus dados. Sua conta será liberada após a aprovação da solicitação.
         </p>
 
         <form method="post" class="mt-6 grid gap-4">
@@ -21,18 +21,31 @@
                             {% for choice in field %}
                                 <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 p-3 hover:border-brand">
                                     {{ choice.tag }}
-                                    <span>{{ choice.choice_label }}</span>
+                                    <span class="font-medium">{{ choice.choice_label }}</span>
                                 </label>
                             {% endfor %}
                         </div>
+                        <p class="text-xs text-gray-600">
+                            Solicitações de mentora são analisadas pela administradora.
+                            {% if admin_aprovador %}
+                                Responsável: {{ admin_aprovador.usuario.get_full_name|default:admin_aprovador.usuario.email }}.
+                            {% else %}
+                                A conta administradora ainda não está configurada.
+                            {% endif %}
+                        </p>
                         {% for error in field.errors %}
                             <span class="text-sm text-accent-dark">{{ error }}</span>
                         {% endfor %}
                     </fieldset>
                 {% elif field.name == "mentora_responsavel" %}
-                    <label class="grid gap-1 text-sm font-medium">
+                    <label id="mentora-responsavel-field"
+                           class="grid gap-1 text-sm font-medium"
+                           {% if form.tipo_solicitado.value == 'mentora' %}hidden{% endif %}>
                         {{ field.label }}
                         {{ field }}
+                        <span class="text-xs font-normal text-gray-600">
+                            Escolha quem receberá sua solicitação de cadastro como aluna.
+                        </span>
                         {% if not mentoras_disponiveis %}
                             <span class="text-sm text-accent-dark">
                                 Não há mentoras disponíveis para receber solicitações no momento.
@@ -57,8 +70,8 @@
                     {{ form.non_field_errors }}
                 </div>
             {% endif %}
-            <button type="submit" {% if not mentoras_disponiveis %}disabled{% endif %}
-                    class="rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+            <button id="cadastro-submit" type="submit"
+                    class="rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 Enviar solicitação
             </button>
         </form>
@@ -69,4 +82,30 @@
         </p>
       </main>
     </div>
+    <script>
+        (function () {
+            const tiposCadastro = document.querySelectorAll('input[name="tipo_solicitado"]');
+            const responsavelField = document.getElementById("mentora-responsavel-field");
+            const responsavelSelect = document.getElementById("id_mentora_responsavel");
+            const submit = document.getElementById("cadastro-submit");
+            const mentorasDisponiveis = {{ mentoras_disponiveis|yesno:"true,false" }};
+            const adminDisponivel = {{ admin_aprovador|yesno:"true,false" }};
+
+            function atualizarCamposCadastro() {
+                const tipoMarcado = document.querySelector(
+                    'input[name="tipo_solicitado"]:checked'
+                );
+                const cadastroAluna = !tipoMarcado || tipoMarcado.value === "aluna";
+
+                responsavelField.hidden = !cadastroAluna;
+                responsavelSelect.required = cadastroAluna;
+                submit.disabled = cadastroAluna ? !mentorasDisponiveis : !adminDisponivel;
+            }
+
+            tiposCadastro.forEach((tipo) => {
+                tipo.addEventListener("change", atualizarCamposCadastro);
+            });
+            atualizarCamposCadastro();
+        })();
+    </script>
 {% endblock %}

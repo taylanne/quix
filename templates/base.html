@@ -51,7 +51,7 @@
     <!-- NAVBAR -->
     {% with url_name=request.resolver_match.url_name %}
     <header class="bg-brand text-white shadow-sm">
-        <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div class="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto] items-center gap-x-6 gap-y-4 px-6 py-4 lg:grid-cols-[auto_1fr_auto]">
 
             <!-- Logo -->
             <a href="{% url 'home' %}"
@@ -60,7 +60,7 @@
             </a>
 
             <!-- Menu -->
-            <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <nav class="col-span-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm lg:col-span-1 lg:justify-center">
                 {% if user.is_authenticated %}
                     {% if user.perfil.tipo == "mentora" %}
                         <a href="{% url 'admin_alunas' %}"
@@ -100,27 +100,23 @@
             </nav>
 
             <!-- Login -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center justify-end gap-2">
                 {% if user.is_authenticated %}
                     <a href="{% url 'perfil' %}"
-                       class="px-2 py-2 text-sm font-medium {% if url_name == 'perfil' %}underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                       class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-dark shadow-sm transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white {% if url_name == 'perfil' %}ring-2 ring-white/60 ring-offset-2 ring-offset-brand{% endif %}">
                         Meu perfil
                     </a>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
-                        <button class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light"
+                        <button class="rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 type="submit">
                             Sair
                         </button>
                     </form>
                 {% else %}
                     <a href="{% url 'login' %}"
-                       class="px-2 py-2 text-sm font-medium text-white/80 hover:text-white">
-                        Entrar
-                    </a>
-                    <a href="{% url 'login' %}"
                        class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light">
-                        Acesso da equipe
+                        Entrar
                     </a>
                 {% endif %}
             </div>

@@ -3,7 +3,7 @@
 {% block title %}Quiz {{ quiz.get_tipo_display|lower }} · Fase {{ quiz.fase.numero }} · QuiX{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto px-6 py-10">
+<div class="mx-auto w-full max-w-7xl px-6 py-10">
 
     <a href="{% url 'fase_detalhe' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
 
@@ -56,7 +56,7 @@
     {% endif %}
 
     <h2 class="text-xl font-bold mb-4">Nova pergunta</h2>
-    <form method="post" enctype="multipart/form-data" class="bg-white border rounded-xl p-6 shadow-sm space-y-5">
+    <form method="post" enctype="multipart/form-data" class="max-w-4xl space-y-5 rounded-xl border bg-white p-6 shadow-sm">
         {% include "core/admin/quizzes/_campos_pergunta.html" %}
         <button type="submit"
                 class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition">

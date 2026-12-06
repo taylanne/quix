@@ -246,38 +246,83 @@ def _mentoras_disponiveis():
     )
 
 
+def _is_configured_admin_approver(user):
+    return (
+        user.is_authenticated
+        and user.is_active
+        and user.is_superuser
+        and user.email.casefold() == settings.QUIX_ADMIN_APPROVER_EMAIL
+    )
+
+
+def _admin_approver_profile():
+    if not settings.QUIX_ADMIN_APPROVER_EMAIL:
+        return None
+    return (
+        PerfilUsuario.objects.filter(
+            usuario__email__iexact=settings.QUIX_ADMIN_APPROVER_EMAIL,
+            usuario__is_active=True,
+            usuario__is_superuser=True,
+            tipo=PerfilUsuario.Tipo.MENTORA,
+        )
+        .select_related("usuario")
+        .first()
+    )
+
+
 def cadastro(request):
     if request.user.is_authenticated:
         return redirect("home")
     mentoras = _mentoras_disponiveis()
+    admin_aprovador = _admin_approver_profile()
     form = CadastroForm(request.POST or None, mentoras=mentoras)
     if request.method == "POST" and form.is_valid():
-        nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
-        with transaction.atomic():
-            user = User.objects.create_user(
-                username=_username_for_email(form.cleaned_data["email"]),
-                email=form.cleaned_data["email"],
-                first_name=nome[0],
-                last_name=nome[1] if len(nome) > 1 else "",
-                password=form.cleaned_data["password"],
-                is_active=False,
+        tipo_solicitado = form.cleaned_data["tipo_solicitado"]
+        if tipo_solicitado == PerfilUsuario.Tipo.MENTORA and admin_aprovador is None:
+            form.add_error(
+                None,
+                "Não foi possível enviar o cadastro de mentora: "
+                "a conta administradora responsável não está configurada.",
             )
-            perfil, _ = get_or_create_profile(user)
-            perfil.tipo = form.cleaned_data["tipo_solicitado"]
-            perfil.cadastro_pendente = True
-            perfil.mentora_responsavel = form.cleaned_data["mentora_responsavel"]
-            perfil.save(
-                update_fields=["tipo", "cadastro_pendente", "mentora_responsavel"]
+        else:
+            nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
+            responsavel = (
+                form.cleaned_data["mentora_responsavel"]
+                if tipo_solicitado == PerfilUsuario.Tipo.ALUNA
+                else admin_aprovador
             )
-        return render(
-            request,
-            "auth/cadastro_enviado.html",
-            {"mentora_responsavel": perfil.mentora_responsavel},
-        )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=_username_for_email(form.cleaned_data["email"]),
+                    email=form.cleaned_data["email"],
+                    first_name=nome[0],
+                    last_name=nome[1] if len(nome) > 1 else "",
+                    password=form.cleaned_data["password"],
+                    is_active=False,
+                )
+                perfil, _ = get_or_create_profile(user)
+                perfil.tipo = tipo_solicitado
+                perfil.cadastro_pendente = True
+                perfil.mentora_responsavel = responsavel
+                perfil.save(
+                    update_fields=["tipo", "cadastro_pendente", "mentora_responsavel"]
+                )
+            return render(
+                request,
+                "auth/cadastro_enviado.html",
+                {
+                    "mentora_responsavel": perfil.mentora_responsavel,
+                    "tipo_solicitado": perfil.tipo,
+                },
+            )
     return render(
         request,
         "auth/cadastro.html",
-        {"form": form, "mentoras_disponiveis": mentoras.exists()},
+        {
+            "form": form,
+            "mentoras_disponiveis": mentoras.exists(),
+            "admin_aprovador": admin_aprovador,
+        },
     )
 
 
@@ -292,20 +337,32 @@ def admin_alunas(request):
             | Q(last_name__icontains=consulta)
             | Q(email__icontains=consulta)
         )
+    cadastros_pendentes = PerfilUsuario.objects.filter(
+        cadastro_pendente=True,
+        usuario__is_active=False,
+    ).select_related("usuario")
+    if _is_configured_admin_approver(request.user):
+        cadastros_pendentes = cadastros_pendentes.filter(
+            Q(
+                tipo=PerfilUsuario.Tipo.ALUNA,
+                mentora_responsavel__usuario=request.user,
+            )
+            | Q(tipo=PerfilUsuario.Tipo.MENTORA)
+        )
+    else:
+        cadastros_pendentes = cadastros_pendentes.filter(
+            tipo=PerfilUsuario.Tipo.ALUNA,
+            mentora_responsavel__usuario=request.user,
+        )
     return render(
         request,
         "core/admin/alunas.html",
         {
             "alunas": alunas,
             "consulta": consulta,
-            "cadastros_pendentes": PerfilUsuario.objects.filter(
-                tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
-                cadastro_pendente=True,
-                usuario__is_active=False,
-                mentora_responsavel__usuario=request.user,
-            )
-            .select_related("usuario")
-            .order_by("usuario__date_joined"),
+            "cadastros_pendentes": cadastros_pendentes.order_by(
+                "usuario__date_joined"
+            ),
         },
     )
 
@@ -313,14 +370,25 @@ def admin_alunas(request):
 @mentor_required
 @require_POST
 def aprovar_cadastro(request, user_id):
-    perfil = get_object_or_404(
-        PerfilUsuario.objects.select_related("usuario"),
+    pendente = PerfilUsuario.objects.select_related("usuario").filter(
         usuario_id=user_id,
-        tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
         cadastro_pendente=True,
         usuario__is_active=False,
-        mentora_responsavel__usuario=request.user,
     )
+    if _is_configured_admin_approver(request.user):
+        pendente = pendente.filter(
+            Q(
+                tipo=PerfilUsuario.Tipo.ALUNA,
+                mentora_responsavel__usuario=request.user,
+            )
+            | Q(tipo=PerfilUsuario.Tipo.MENTORA)
+        )
+    else:
+        pendente = pendente.filter(
+            tipo=PerfilUsuario.Tipo.ALUNA,
+            mentora_responsavel__usuario=request.user,
+        )
+    perfil = get_object_or_404(pendente)
     with transaction.atomic():
         perfil.cadastro_pendente = False
         perfil.save(update_fields=["cadastro_pendente"])

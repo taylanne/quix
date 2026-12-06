@@ -3,7 +3,7 @@
 {% block title %}Editar {{ aluna.get_full_name|default:aluna.email }} | QuiX{% endblock %}
 
 {% block content %}
-    <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
+    <main class="mx-auto w-full max-w-7xl px-6 py-10">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <a href="{% url 'admin_alunas' %}"
                class="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark hover:underline">
@@ -19,7 +19,7 @@
             </a>
         </div>
 
-        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section class="max-w-3xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div class="bg-gradient-to-r from-brand-dark to-brand px-6 py-7 text-white sm:px-8">
                 <div class="flex items-center gap-4">
                     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15 ring-2 ring-white/70"

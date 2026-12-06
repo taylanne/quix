@@ -302,7 +302,8 @@ class LocalPasswordLoginTests(TestCase):
 
 @override_settings(
     QUIX_LOCAL_PASSWORD_LOGIN=True,
-    QUIX_DEVELOPER_EMAILS=("mentor@example.org",),
+    QUIX_ADMIN_APPROVER_EMAIL="jessica@teste.com.br",
+    QUIX_DEVELOPER_EMAILS=("mentor@example.org", "jessica@teste.com.br"),
 )
 class PublicAccountFlowTests(TestCase):
     def create_reviewer(self, email="mentor@example.org"):
@@ -319,6 +320,30 @@ class PublicAccountFlowTests(TestCase):
         reviewer.perfil.save(update_fields=["tipo", "cadastro_pendente"])
         return reviewer
 
+    def create_admin_approver(self):
+        admin, _ = User.objects.get_or_create(
+            username="jessica@teste.com.br",
+            defaults={
+                "email": "jessica@teste.com.br",
+                "first_name": "Jessica",
+                "last_name": "Administradora",
+                "is_active": True,
+                "is_staff": True,
+                "is_superuser": True,
+            },
+        )
+        admin.email = "jessica@teste.com.br"
+        admin.first_name = "Jessica"
+        admin.last_name = "Administradora"
+        admin.is_active = True
+        admin.is_staff = True
+        admin.is_superuser = True
+        admin.set_password("admin-password")
+        admin.save()
+        admin.perfil.tipo = PerfilUsuario.Tipo.MENTORA
+        admin.perfil.save(update_fields=["tipo"])
+        return admin
+
     def test_login_shows_project_colors_and_authentication_links(self):
         response = self.client.get(reverse("login"))
 
@@ -331,15 +356,22 @@ class PublicAccountFlowTests(TestCase):
         self.assertContains(response, reverse("password_reset"))
         self.assertContains(response, reverse("cadastro"))
 
-    def test_signup_asks_whether_the_user_is_a_mentor(self):
+    def test_public_header_has_one_login_action(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Entrar")
+        self.assertNotContains(response, "Acesso da equipe")
+
+    def test_signup_asks_for_registration_type(self):
         response = self.client.get(reverse("cadastro"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Você é mentora?")
-        self.assertContains(response, "Sim, sou mentora")
-        self.assertContains(response, "Não, sou aluna")
+        self.assertContains(response, "Tipo de cadastro")
+        self.assertContains(response, ">Aluna</span>")
+        self.assertContains(response, ">Mentora</span>")
+        self.assertContains(response, "Solicitações de mentora são analisadas")
         page = response.content.decode()
-        self.assertLess(page.index("Você é mentora?"), page.index("Mentora responsável"))
+        self.assertLess(page.index("Tipo de cadastro"), page.index("Mentora responsável"))
         self.assertLess(page.index("Mentora responsável"), page.index("Nome completo"))
 
     def test_mentor_options_show_names_without_emails(self):
@@ -412,6 +444,25 @@ class PublicAccountFlowTests(TestCase):
         )
         self.assertRedirects(response, reverse("aluna_dashboard"))
 
+    def test_student_signup_requires_a_selected_mentor(self):
+        self.create_reviewer()
+        response = self.client.post(
+            reverse("cadastro"),
+            {
+                "nome": "Ana Souza",
+                "email": "ana.souza@example.org",
+                "tipo_solicitado": PerfilUsuario.Tipo.ALUNA,
+                "password": "Violeta!Cometa482",
+                "password_confirmation": "Violeta!Cometa482",
+            },
+        )
+
+        self.assertContains(
+            response,
+            "Selecione uma mentora para receber sua solicitação.",
+        )
+        self.assertFalse(User.objects.filter(email="ana.souza@example.org").exists())
+
     def test_signup_rejects_mismatched_passwords(self):
         reviewer = self.create_reviewer()
         response = self.client.post(
@@ -432,29 +483,39 @@ class PublicAccountFlowTests(TestCase):
 
     def test_mentor_signup_requires_approval_before_mentor_access(self):
         reviewer = self.create_reviewer()
+        admin = self.create_admin_approver()
         response = self.client.post(
             reverse("cadastro"),
             {
                 "nome": "Beatriz Mentora",
                 "email": "beatriz.mentora@example.org",
                 "tipo_solicitado": PerfilUsuario.Tipo.MENTORA,
-                "mentora_responsavel": str(reviewer.perfil.pk),
                 "password": "Mentora!Estrela854",
                 "password_confirmation": "Mentora!Estrela854",
             },
         )
 
         self.assertContains(response, "Solicitação enviada")
+        self.assertContains(response, "Jessica Administradora")
         mentor_request = User.objects.get(email="beatriz.mentora@example.org")
         self.assertFalse(mentor_request.is_active)
         self.assertFalse(mentor_request.is_staff)
         self.assertEqual(mentor_request.perfil.tipo, PerfilUsuario.Tipo.MENTORA)
         self.assertTrue(mentor_request.perfil.cadastro_pendente)
+        self.assertEqual(mentor_request.perfil.mentora_responsavel, admin.perfil)
 
         self.client.force_login(reviewer)
 
         response = self.client.get(reverse("admin_alunas"))
-        self.assertContains(response, "Mentora")
+        self.assertNotContains(response, mentor_request.email)
+        response = self.client.post(
+            reverse("aprovar_cadastro", args=[mentor_request.pk])
+        )
+        self.assertEqual(response.status_code, 404)
+
+        self.client.force_login(admin)
+        response = self.client.get(reverse("admin_alunas"))
+        self.assertContains(response, mentor_request.email)
         response = self.client.post(
             reverse("aprovar_cadastro", args=[mentor_request.pk])
         )
@@ -474,6 +535,25 @@ class PublicAccountFlowTests(TestCase):
             },
         )
         self.assertRedirects(response, reverse("admin_alunas"))
+
+    @override_settings(QUIX_ADMIN_APPROVER_EMAIL="missing-admin@example.org")
+    def test_mentor_signup_requires_the_configured_admin_account(self):
+        response = self.client.post(
+            reverse("cadastro"),
+            {
+                "nome": "Beatriz Mentora",
+                "email": "beatriz.mentora@example.org",
+                "tipo_solicitado": PerfilUsuario.Tipo.MENTORA,
+                "password": "Mentora!Estrela854",
+                "password_confirmation": "Mentora!Estrela854",
+            },
+        )
+
+        self.assertContains(
+            response,
+            "a conta administradora responsável não está configurada.",
+        )
+        self.assertFalse(User.objects.filter(email="beatriz.mentora@example.org").exists())
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_password_reset_sends_a_working_reset_link(self):

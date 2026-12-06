@@ -3,16 +3,16 @@
 {% block title %}Resultado · Quiz {{ quiz.get_tipo_display|lower }} · QuiX{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto px-6 py-10">
+<div class="mx-auto w-full max-w-7xl px-6 py-10">
 
     <a href="{% url 'fase_aluna' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
 
-    <div class="mt-4 mb-6">
+    <div class="mt-4 mb-6 max-w-3xl">
         <p class="text-sm font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · Quiz {{ quiz.get_tipo_display|lower }}</p>
         <h1 class="font-heading text-3xl font-bold">Resultado</h1>
     </div>
 
-    <div class="bg-white border rounded-xl p-6 shadow-sm mb-8 grid gap-4 sm:grid-cols-2">
+    <div class="mb-8 grid max-w-3xl gap-4 rounded-xl border bg-white p-6 shadow-sm sm:grid-cols-2">
         <div>
             <p class="text-sm text-gray-500">{% if tentativa.oficial %}Esta tentativa (oficial){% else %}Esta tentativa (treino){% endif %}</p>
             <p class="text-3xl font-bold text-brand-dark">{{ tentativa.acertos }}/{{ tentativa.total }}</p>
@@ -28,7 +28,7 @@
         {% endif %}
     </div>
 
-    <ol class="space-y-4">
+    <ol class="max-w-3xl space-y-4">
         {% for item in correcao %}
             <li class="bg-white border rounded-xl p-5 shadow-sm {% if item.acertou %}border-l-4 border-l-brand{% else %}border-l-4 border-l-accent{% endif %}">
                 <p class="text-sm font-semibold {% if item.acertou %}text-brand-dark{% else %}text-accent-dark{% endif %}">
@@ -55,7 +55,7 @@
         {% endfor %}
     </ol>
 
-    <div class="mt-8 flex gap-3">
+    <div class="mt-8 flex max-w-3xl flex-wrap gap-3">
         <a href="{% url 'quiz_responder' quiz.id %}"
            class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
             Refazer quiz
