@@ -9,7 +9,7 @@
                 <p class="font-semibold text-brand-dark">Área administrativa</p>
                 <h1 class="mt-2 font-heading text-3xl font-bold">Turmas</h1>
                 <p class="mt-1 text-sm text-gray-600">
-                    Organize as turmas e atribua cada aluna na tela de edição.
+                    Crie as turmas e abra uma delas para definir as alunas e agendar a liberação dos quizzes.
                 </p>
             </div>
             <a href="{% url 'turma_nova' %}"
@@ -37,10 +37,15 @@
                     <tbody>
                         {% for turma in turmas %}
                             <tr class="border-b last:border-0">
-                                <td class="py-3 pr-4 font-medium">{{ turma.nome }}</td>
+                                <td class="py-3 pr-4 font-medium">
+                                    <a class="text-brand-dark hover:underline"
+                                       href="{% url 'turma_detalhe' turma.pk %}">{{ turma.nome }}</a>
+                                </td>
                                 <td class="py-3 pr-4">{{ turma.alunas_count }}</td>
                                 <td class="py-3">
                                     <div class="flex items-center gap-4">
+                                        <a class="font-medium text-brand-dark"
+                                           href="{% url 'turma_detalhe' turma.pk %}">Gerenciar</a>
                                         <a class="font-medium text-brand-dark"
                                            href="{% url 'turma_editar' turma.pk %}">Editar</a>
                                         <form method="post" action="{% url 'turma_remover' turma.pk %}"
@@ -54,7 +59,7 @@
                         {% empty %}
                             <tr>
                                 <td class="py-5 text-gray-500" colspan="3">
-                                    Nenhuma turma cadastrada. Crie uma para atribuí-la às alunas.
+                                    Nenhuma turma cadastrada. Crie uma para reunir as alunas e liberar os quizzes.
                                 </td>
                             </tr>
                         {% endfor %}

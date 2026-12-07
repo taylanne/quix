@@ -3,12 +3,25 @@
 from django.db import transaction
 from django.db.models import Count, Prefetch
 
-from .models import Alternativa, Fase, Quiz, Resposta, Tentativa
+from .models import Alternativa, Fase, Liberacao, Quiz, Resposta, Tentativa
 
 
 def quizzes_visiveis(aluna):
+    """Quizzes que a aluna pode ver: liberados para a turma dela, com data já chegada.
 
-    return Quiz.objects.annotate(qtd_perguntas=Count("perguntas")).filter(qtd_perguntas__gt=0)
+    Aluna sem turma não vê nenhum quiz. Quiz sem perguntas também não aparece.
+    """
+    perfil = getattr(aluna, "perfil", None)
+    turma_id = perfil.turma_id if perfil else None
+    if turma_id is None:
+        return Quiz.objects.none()
+
+    liberados = Liberacao.objects.disponiveis().filter(turma_id=turma_id).values("quiz_id")
+    return (
+        Quiz.objects.filter(pk__in=liberados)
+        .annotate(qtd_perguntas=Count("perguntas"))
+        .filter(qtd_perguntas__gt=0)
+    )
 
 
 def fases_da_aluna(aluna):
@@ -72,4 +85,4 @@ def registrar_tentativa(aluna, quiz, respostas):
 
 
 def nota_percentual(tentativa):
-    return round(tentativa.acertos / tentativa.total * 100) if tentativa and tentativa.total else 0
+    return round(tentativa.acertos / tentativa.total * 100) if tentativa and tentativa.total else 0

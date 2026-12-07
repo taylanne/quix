@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
-from .models import Fase, PerfilUsuario, Turma
+from .models import Fase, PerfilUsuario, Quiz, Turma
 
 User = get_user_model()
 
@@ -72,6 +72,34 @@ class TurmaForm(forms.ModelForm):
         if turmas_com_mesmo_nome.exists():
             raise forms.ValidationError("Já existe uma turma com esse nome.")
         return nome
+
+
+def _campo_data_liberacao():
+    # <input type="date"> e a API enviam a data no formato ISO (AAAA-MM-DD)
+    return forms.DateField(
+        label="Data de liberação",
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": ESTILO_CAMPO},
+        ),
+    )
+
+
+class DataLiberacaoForm(forms.Form):
+    data = _campo_data_liberacao()
+
+
+class LiberacaoForm(DataLiberacaoForm):
+    quiz = forms.ModelChoiceField(
+        queryset=Quiz.objects.none(),
+        label="Quiz",
+        widget=forms.Select(attrs={"class": ESTILO_CAMPO}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["quiz"].queryset = Quiz.objects.select_related("fase")
 
 
 class LocalLoginForm(forms.Form):
@@ -259,4 +287,4 @@ class PerguntaForm(forms.Form):
             iniciais[f"alternativa_{letra.lower()}"] = alternativa.texto
             if alternativa.correta:
                 iniciais["correta"] = letra
-        return iniciais
+        return iniciais

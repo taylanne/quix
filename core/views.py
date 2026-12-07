@@ -31,10 +31,21 @@ from .forms import (
     FotoPerfilForm,
     LocalLoginForm,
     FaseForm,
+    DataLiberacaoForm,
+    LiberacaoForm,
     PerguntaForm,
     TurmaForm,
 )
-from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz, Tentativa, Turma
+from .models import (
+    Alternativa,
+    Fase,
+    Liberacao,
+    PerfilUsuario,
+    Pergunta,
+    Quiz,
+    Tentativa,
+    Turma,
+)
 from .quiz_aluna import (
     RespostasInvalidas,
     fases_da_aluna,
@@ -47,6 +58,14 @@ from .resultados import (
     historico_aluna,
     resumo_desempenho_aluna,
     resumo_pendencias_mentora,
+)
+from .turmas import (
+    adicionar_alunas,
+    alunas_ativas,
+    alunas_da_turma,
+    alunas_para_adicionar,
+    cronograma_da_turma,
+    remover_aluna_da_turma,
 )
 
 User = get_user_model()
@@ -221,12 +240,7 @@ def aluna_historico(request):
 
 
 def _alunas_ativas():
-    return User.objects.filter(
-        perfil__tipo=PerfilUsuario.Tipo.ALUNA,
-        is_active=True,
-        is_staff=False,
-        is_superuser=False,
-    )
+    return alunas_ativas()
 
 
 def _username_for_email(email):
@@ -490,6 +504,105 @@ def turma_remover(request, turma_id):
     else:
         messages.success(request, "Turma removida.")
     return redirect("turma_lista")
+
+
+def _voltar_para_turma(turma, ancora=""):
+    return redirect(f"{reverse('turma_detalhe', args=[turma.pk])}{ancora}")
+
+
+def _erros_do_form(form):
+    return " ".join(erro for erros in form.errors.values() for erro in erros)
+
+
+@mentor_required
+@require_GET
+def turma_detalhe(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    return render(
+        request,
+        "core/admin/turma_detalhe.html",
+        {
+            "turma": turma,
+            "alunas": alunas_da_turma(turma),
+            "candidatas": alunas_para_adicionar(turma),
+            "cronograma": cronograma_da_turma(turma),
+        },
+    )
+
+
+@mentor_required
+@require_POST
+def turma_alunas_adicionar(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    ids = request.POST.getlist("alunas")
+    if not ids or not all(valor.isdecimal() for valor in ids):
+        messages.error(request, "Selecione ao menos uma aluna para adicionar.")
+        return _voltar_para_turma(turma, "#alunas")
+    alunas, invalidos = adicionar_alunas(turma, [int(valor) for valor in ids])
+    if invalidos:
+        messages.error(request, "Não foi possível adicionar: uma das alunas não está mais disponível.")
+    else:
+        messages.success(
+            request,
+            "Aluna adicionada à turma." if len(alunas) == 1 else f"{len(alunas)} alunas adicionadas à turma.",
+        )
+    return _voltar_para_turma(turma, "#alunas")
+
+
+@mentor_required
+@require_POST
+def turma_aluna_remover(request, turma_id, user_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    if remover_aluna_da_turma(turma, user_id):
+        messages.success(request, "Aluna removida da turma.")
+    else:
+        messages.error(request, "Essa aluna não faz parte da turma.")
+    return _voltar_para_turma(turma, "#alunas")
+
+
+@mentor_required
+@require_POST
+def turma_liberar(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    form = LiberacaoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _erros_do_form(form))
+        return _voltar_para_turma(turma, "#cronograma")
+    _, criada = Liberacao.objects.get_or_create(
+        turma=turma,
+        quiz=form.cleaned_data["quiz"],
+        defaults={"data": form.cleaned_data["data"]},
+    )
+    if criada:
+        messages.success(request, "Quiz liberado para a turma.")
+    else:
+        messages.error(request, "Esse quiz já está liberado para a turma. Altere a data na lista.")
+    return _voltar_para_turma(turma, "#cronograma")
+
+
+@mentor_required
+@require_POST
+def turma_liberacao_editar(request, turma_id, quiz_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    liberacao = get_object_or_404(Liberacao, turma=turma, quiz_id=quiz_id)
+    form = DataLiberacaoForm(request.POST)
+    if form.is_valid():
+        liberacao.data = form.cleaned_data["data"]
+        liberacao.save(update_fields=["data"])
+        messages.success(request, "Data de liberação atualizada.")
+    else:
+        messages.error(request, _erros_do_form(form))
+    return _voltar_para_turma(turma, "#cronograma")
+
+
+@mentor_required
+@require_POST
+def turma_liberacao_remover(request, turma_id, quiz_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    liberacao = get_object_or_404(Liberacao, turma=turma, quiz_id=quiz_id)
+    liberacao.delete()
+    messages.success(request, "Liberação retirada: o quiz deixou de aparecer para a turma.")
+    return _voltar_para_turma(turma, "#cronograma")
 
 
 @mentor_required
@@ -883,4 +996,4 @@ def quiz_resultado(request, quiz_id):
             "total_tentativas": tentativas.count(),
             "correcao": correcao,
         },
-    )
+    )

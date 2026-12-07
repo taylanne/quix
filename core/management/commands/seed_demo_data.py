@@ -3,10 +3,12 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.db.models import Max
+from django.utils import timezone
 
 from core.models import (
     Alternativa,
     Fase,
+    Liberacao,
     PerfilUsuario,
     Pergunta,
     Quiz,
@@ -212,6 +214,16 @@ class Command(BaseCommand):
                     )
                     perguntas.append((pergunta, alternativas))
                 quizzes[chave] = (quiz, perguntas)
+
+            # Sem liberação a aluna não vê quiz algum: libera tudo para as duas turmas de demo
+            hoje = timezone.localdate()
+            for turma in turmas.values():
+                for quiz, _ in quizzes.values():
+                    Liberacao.objects.get_or_create(
+                        turma=turma,
+                        quiz=quiz,
+                        defaults={"data": hoje},
+                    )
 
             respostas_por_aluna = {
                 "aluna.demo@example.com": {

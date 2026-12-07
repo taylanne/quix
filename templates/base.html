@@ -72,7 +72,7 @@
                             Fases
                         </a>
                         <a href="{% url 'turma_lista' %}"
-                           class="{% if url_name == 'turma_lista' or url_name == 'turma_nova' or url_name == 'turma_editar' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
+                           class="{% if url_name == 'turma_lista' or url_name == 'turma_nova' or url_name == 'turma_editar' or url_name == 'turma_detalhe' %}font-semibold underline underline-offset-8 decoration-2{% else %}text-white/80 hover:text-white{% endif %}">
                             Turmas
                         </a>
                         <a href="{% url 'admin_resultados' %}"

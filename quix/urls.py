@@ -3,7 +3,7 @@ from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from core import views
+from core import api_turmas, views
 from core.admin_site import site
 
 urlpatterns = [
@@ -58,8 +58,48 @@ urlpatterns = [
     path("admin/alunas/<int:user_id>/remover", views.remover_aluna, name="remover_aluna"),
     path("admin/turmas", views.turma_lista, name="turma_lista"),
     path("admin/turmas/nova", views.turma_nova, name="turma_nova"),
+    path("admin/turmas/<int:turma_id>", views.turma_detalhe, name="turma_detalhe"),
     path("admin/turmas/<int:turma_id>/editar", views.turma_editar, name="turma_editar"),
     path("admin/turmas/<int:turma_id>/remover", views.turma_remover, name="turma_remover"),
+    path(
+        "admin/turmas/<int:turma_id>/alunas",
+        views.turma_alunas_adicionar,
+        name="turma_alunas_adicionar",
+    ),
+    path(
+        "admin/turmas/<int:turma_id>/alunas/<int:user_id>/remover",
+        views.turma_aluna_remover,
+        name="turma_aluna_remover",
+    ),
+    path("admin/turmas/<int:turma_id>/liberacoes", views.turma_liberar, name="turma_liberar"),
+    path(
+        "admin/turmas/<int:turma_id>/liberacoes/<int:quiz_id>/editar",
+        views.turma_liberacao_editar,
+        name="turma_liberacao_editar",
+    ),
+    path(
+        "admin/turmas/<int:turma_id>/liberacoes/<int:quiz_id>/remover",
+        views.turma_liberacao_remover,
+        name="turma_liberacao_remover",
+    ),
+    path("api/turmas", api_turmas.api_turmas, name="api_turmas"),
+    path("api/turmas/<int:turma_id>", api_turmas.api_turma, name="api_turma"),
+    path("api/turmas/<int:turma_id>/alunas", api_turmas.api_turma_alunas, name="api_turma_alunas"),
+    path(
+        "api/turmas/<int:turma_id>/alunas/<int:aluna_id>",
+        api_turmas.api_turma_aluna,
+        name="api_turma_aluna",
+    ),
+    path(
+        "api/turmas/<int:turma_id>/liberacoes",
+        api_turmas.api_turma_liberacoes,
+        name="api_turma_liberacoes",
+    ),
+    path(
+        "api/turmas/<int:turma_id>/liberacoes/<int:quiz_id>",
+        api_turmas.api_turma_liberacao,
+        name="api_turma_liberacao",
+    ),
     path("aluna", views.aluna_dashboard, name="aluna_dashboard"),
     path("historico", views.aluna_historico, name="historico"),
     path("admin/resultados", views.admin_resultados, name="admin_resultados"),
@@ -81,4 +121,4 @@ urlpatterns = [
 
 # Em desenvolvimento, o próprio Django serve as imagens enviadas nas perguntas
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
