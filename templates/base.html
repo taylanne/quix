@@ -16,6 +16,9 @@
     <script>
         // Identidade visual do Código X disponível como classes do Tailwind:
         // bg-brand, text-brand, hover:bg-brand-dark, bg-accent, font-heading...
+        // Contraste (WCAG AA): o DEFAULT de brand e accent é para destaques
+        // (faixas, ícones, barras, ilustrações). Texto colorido e fundos com
+        // texto branco usam o tom "dark" (>= 4,5:1 sobre branco).
         tailwind.config = {
             theme: {
                 extend: {
@@ -23,12 +26,18 @@
                         brand: {
                             light: "#E6F7F6",
                             DEFAULT: "#0BB4AA",
-                            dark: "#08877F",
+                            dark: "#07766F",
                         },
                         accent: {
                             light: "#FDECEA",
                             DEFAULT: "#F15F4E",
-                            dark: "#D9412F",
+                            dark: "#C2382A",
+                        },
+                        // Cor de apoio para conquistas (medalhas e estrelas)
+                        sol: {
+                            light: "#FFF6DB",
+                            DEFAULT: "#FFC23D",
+                            dark: "#8A5A00",
                         },
                     },
                     fontFamily: {
@@ -52,6 +61,13 @@
         summary::-webkit-details-marker {
             display: none;
         }
+
+        /* Rolagem suave para os links internos (#sobre, #funcionalidades) */
+        @media (prefers-reduced-motion: no-preference) {
+            html {
+                scroll-behavior: smooth;
+            }
+        }
     </style>
 </head>
 
@@ -59,37 +75,37 @@
 
     <!-- NAVBAR -->
     {% with url_name=request.resolver_match.url_name %}
-    <header class="relative bg-brand text-white shadow-sm">
+    <header class="relative bg-brand-dark text-white shadow-sm">
         <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 py-4">
 
             <!-- Logo -->
             <a href="{% url 'home' %}"
-               class="font-heading text-2xl font-bold">
-                QuiX
+               class="rounded-md font-heading text-2xl font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                Qui<span class="text-accent-light">X</span>
             </a>
 
             <!-- Menu (desktop) -->
             <nav aria-label="Principal" class="hidden flex-1 items-center justify-center gap-x-6 text-sm lg:flex">
-                {% include "partials/_nav_links.html" with link_class="text-white/80 hover:text-white aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:underline aria-[current=page]:underline-offset-8 aria-[current=page]:decoration-2" %}
+                {% include "partials/_nav_links.html" with link_class="rounded-sm text-white/90 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:underline aria-[current=page]:underline-offset-8 aria-[current=page]:decoration-2" %}
             </nav>
 
             <!-- Conta (desktop) -->
             <div class="hidden items-center justify-end gap-2 lg:flex">
                 {% if user.is_authenticated %}
                     <a href="{% url 'perfil' %}"
-                       class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-dark shadow-sm transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white {% if url_name == 'perfil' %}ring-2 ring-white/60 ring-offset-2 ring-offset-brand{% endif %}">
+                       class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-dark shadow-sm transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white {% if url_name == 'perfil' %}ring-2 ring-white/60 ring-offset-2 ring-offset-brand-dark{% endif %}">
                         Meu perfil
                     </a>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
-                        <button class="rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        <button class="rounded-lg px-3 py-2 text-sm font-medium text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 type="submit">
                             Sair
                         </button>
                     </form>
                 {% else %}
                     <a href="{% url 'login' %}"
-                       class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light">
+                       class="rounded-lg bg-white px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         Entrar
                     </a>
                 {% endif %}
@@ -111,29 +127,29 @@
                     </svg>
                 </summary>
 
-                <div class="absolute inset-x-0 top-full z-50 border-t border-white/20 bg-brand shadow-lg">
+                <div class="absolute inset-x-0 top-full z-50 border-t border-white/20 bg-brand-dark shadow-lg">
                     <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-6 py-4">
                         <nav aria-label="Principal" class="flex flex-col gap-1 text-base">
-                            {% include "partials/_nav_links.html" with link_class="block rounded-lg px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-semibold aria-[current=page]:text-white" %}
+                            {% include "partials/_nav_links.html" with link_class="block rounded-lg px-3 py-3 text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-white/10 aria-[current=page]:font-semibold aria-[current=page]:text-white" %}
                         </nav>
 
                         <!-- Conta (celular) -->
                         <div class="flex flex-col gap-2 border-t border-white/20 pt-4">
                             {% if user.is_authenticated %}
                                 <a href="{% url 'perfil' %}"
-                                   class="block w-full rounded-lg bg-white px-4 py-3 text-center font-semibold text-brand-dark shadow-sm transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white {% if url_name == 'perfil' %}ring-2 ring-white/60 ring-offset-2 ring-offset-brand{% endif %}">
+                                   class="block w-full rounded-lg bg-white px-4 py-3 text-center font-semibold text-brand-dark shadow-sm transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white {% if url_name == 'perfil' %}ring-2 ring-white/60 ring-offset-2 ring-offset-brand-dark{% endif %}">
                                     Meu perfil
                                 </a>
                                 <form method="post" action="{% url 'logout' %}">
                                     {% csrf_token %}
-                                    <button class="w-full rounded-lg px-4 py-3 font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    <button class="w-full rounded-lg px-4 py-3 font-medium text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                             type="submit">
                                         Sair
                                     </button>
                                 </form>
                             {% else %}
                                 <a href="{% url 'login' %}"
-                                   class="block w-full rounded-lg bg-white px-5 py-3 text-center font-semibold text-brand-dark transition hover:bg-brand-light">
+                                   class="block w-full rounded-lg bg-white px-5 py-3 text-center font-semibold text-brand-dark transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                                     Entrar
                                 </a>
                             {% endif %}
@@ -142,6 +158,9 @@
                 </div>
             </details>
         </div>
+
+        <!-- Faixa com as duas cores marcantes do Código X -->
+        <div aria-hidden="true" class="h-1 bg-gradient-to-r from-brand via-brand to-accent"></div>
     </header>
     {% endwith %}
 
@@ -149,12 +168,14 @@
         {% block content %}{% endblock %}
     </div>
 
-    <footer class="border-t bg-white">
+    <footer class="bg-white">
+        <div aria-hidden="true" class="h-1 bg-gradient-to-r from-brand via-brand to-accent"></div>
         <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col items-center gap-4 text-center
                     md:flex-row md:justify-between md:text-left">
-            <a href="https://codigox.ong.br/" target="_blank" rel="noopener">
+            <a href="https://codigox.ong.br/" target="_blank" rel="noopener"
+               class="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-dark">
                 <img src="https://codigox.ong.br/wp-content/uploads/2023/10/cropped-logo-Codigo-X-1-2-300x80.png"
-                     alt="Código X" class="h-10 w-auto">
+                     alt="Código X (abre em nova aba)" class="h-10 w-auto">
             </a>
             <p class="text-sm text-gray-600">
                 QuiX é um projeto feito para a disciplina de Programação Web.
