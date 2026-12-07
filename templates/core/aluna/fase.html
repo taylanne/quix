@@ -3,44 +3,93 @@
 {% block title %}Fase {{ item.fase.numero }} · QuiX{% endblock %}
 
 {% block content %}
-<div class="mx-auto w-full max-w-7xl px-6 py-10">
+<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
 
-    <a href="{% url 'aluna_dashboard' %}" class="text-brand-dark font-medium hover:underline">← Voltar para o início</a>
+    <a href="{% url 'aluna_dashboard' %}"
+       class="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-medium text-brand-dark underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
+        <span aria-hidden="true">←</span> Voltar para o início
+    </a>
 
-    <div class="mt-4 mb-8">
-        <p class="text-sm font-semibold text-brand-dark">Fase {{ item.fase.numero }}</p>
-        <h1 class="font-heading text-3xl font-bold">{{ item.fase.nome }}</h1>
-        {% if item.fase.descricao %}
-            <p class="text-gray-600 mt-2">{{ item.fase.descricao }}</p>
-        {% endif %}
+    <!-- Cabeçalho da fase -->
+    <div class="mt-4 mb-8 flex items-start gap-4">
+        <span aria-hidden="true"
+              class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-dark font-heading text-2xl font-bold text-white ring-4 ring-brand-light">
+            {{ item.fase.numero }}
+        </span>
+        <div>
+            <p class="font-semibold text-brand-dark">Fase {{ item.fase.numero }}</p>
+            <h1 class="font-heading text-3xl font-bold">{{ item.fase.nome }}</h1>
+            {% if item.fase.descricao %}
+                <p class="mt-2 max-w-2xl text-gray-700">{{ item.fase.descricao }}</p>
+            {% endif %}
+        </div>
     </div>
 
-    <div class="grid max-w-4xl gap-4 md:grid-cols-2">
+    <div class="grid max-w-4xl gap-5 md:grid-cols-2">
         {% for q in item.quizzes %}
-            <div class="bg-white border rounded-xl p-5 shadow-sm flex flex-col">
-                <p class="text-sm font-semibold text-brand-dark">Quiz {{ q.quiz.get_tipo_display|lower }}</p>
-                <p class="text-gray-600 mt-1">{{ q.quiz.qtd_perguntas }} pergunta{{ q.quiz.qtd_perguntas|pluralize }}</p>
+            <div class="flex flex-col rounded-2xl border border-gray-200 border-t-4 {% if q.quiz.tipo == 'teorico' %}border-t-brand{% else %}border-t-accent{% endif %} bg-white p-6 shadow-sm">
+
+                <div class="flex items-center gap-3">
+                    <!-- Ícone do tipo de quiz: lâmpada (conceitos) ou bloco de encaixe (atividade) -->
+                    {% if q.quiz.tipo == 'teorico' %}
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-dark">
+                            <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18h6M10 21h4"/>
+                                <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>
+                            </svg>
+                        </span>
+                    {% else %}
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
+                            <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linejoin="round">
+                                <path d="M3 8a2 2 0 0 1 2-2h3l1.5 2h3L14 6h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-5l-1.5 2h-3L8 16H5a2 2 0 0 1-2-2z"/>
+                            </svg>
+                        </span>
+                    {% endif %}
+                    <div>
+                        <p class="font-heading text-xl font-bold text-gray-900">Quiz {{ q.quiz.get_tipo_display|lower }}</p>
+                        <p class="text-gray-700">{{ q.quiz.qtd_perguntas }} pergunta{{ q.quiz.qtd_perguntas|pluralize }}</p>
+                    </div>
+                </div>
 
                 {% if q.nota_oficial %}
-                    <p class="mt-3 font-semibold">
-                        Nota oficial: {{ q.nota_oficial.acertos }}/{{ q.nota_oficial.total }}
-                    </p>
-                    <p class="text-sm text-gray-500">{{ q.tentativas }} tentativa{{ q.tentativas|pluralize }}</p>
-                    <div class="mt-4 flex gap-3">
+                    <div class="mt-5 flex items-center gap-3 rounded-xl bg-sol-light p-3">
+                        {% include "partials/_selo.html" with selo="conquistado" classe="h-12 w-12" %}
+                        <div>
+                            <p class="font-semibold text-sol-dark">
+                                Nota oficial: <span class="font-heading text-2xl text-gray-900">{{ q.nota_oficial.acertos }}/{{ q.nota_oficial.total }}</span>
+                            </p>
+                            <p class="text-gray-700">{{ q.tentativas }} tentativa{{ q.tentativas|pluralize }}</p>
+                        </div>
+                    </div>
+                    <div class="mt-5 flex flex-wrap gap-3">
                         <a href="{% url 'quiz_resultado' q.quiz.id %}"
-                           class="border border-brand text-brand-dark px-4 py-2 rounded-lg font-medium hover:bg-brand-light transition">
+                           class="inline-flex min-h-[44px] items-center rounded-xl border-2 border-brand-dark px-4 py-2 font-semibold text-brand-dark transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
                             Ver resultado
                         </a>
                         <a href="{% url 'quiz_responder' q.quiz.id %}"
-                           class="bg-brand text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+                           class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-dark px-4 py-2 font-semibold text-white transition hover:bg-[#065F59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
+                            <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5"/>
+                                <path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/>
+                            </svg>
                             Refazer
                         </a>
                     </div>
                 {% else %}
-                    <p class="mt-3 text-sm text-gray-500">Ainda não respondido</p>
+                    <div class="mt-5 flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+                        {% include "partials/_selo.html" with selo="pendente" classe="h-12 w-12" %}
+                        <p class="font-medium text-gray-700">Ainda não respondido. Pronta para começar?</p>
+                    </div>
                     <a href="{% url 'quiz_responder' q.quiz.id %}"
-                       class="mt-4 self-start bg-brand text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
+                       class="mt-5 inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl bg-accent-dark px-5 py-2 font-semibold text-white shadow-md shadow-accent/30 transition hover:-translate-y-0.5 hover:bg-[#A82F23] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark">
                         Responder
+                        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14M13 6l6 6-6 6"/>
+                        </svg>
                     </a>
                 {% endif %}
             </div>
