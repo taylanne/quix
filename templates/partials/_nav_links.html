@@ -1,0 +1,40 @@
+{% comment %}
+    Links da navbar, compartilhados entre o menu de desktop e o de celular.
+    Espera no contexto: url_name (nome da rota atual) e link_class (classes de cada <a>).
+{% endcomment %}
+{% if user.is_authenticated %}
+    {% if user.perfil.tipo == "mentora" %}
+        <a href="{% url 'admin_alunas' %}" class="{{ link_class }}"
+           {% if url_name == 'admin_alunas' or url_name == 'editar_aluna' or url_name == 'aprovar_cadastro' %}aria-current="page"{% endif %}>
+            Alunas
+        </a>
+        <a href="{% url 'fase_lista' %}" class="{{ link_class }}"
+           {% if url_name == 'fase_lista' or url_name == 'fase_nova' or url_name == 'fase_detalhe' or url_name == 'fase_editar' or url_name == 'quiz_editar' or url_name == 'pergunta_editar' %}aria-current="page"{% endif %}>
+            Fases
+        </a>
+        <a href="{% url 'turma_lista' %}" class="{{ link_class }}"
+           {% if url_name == 'turma_lista' or url_name == 'turma_nova' or url_name == 'turma_editar' or url_name == 'turma_detalhe' %}aria-current="page"{% endif %}>
+            Turmas
+        </a>
+        <a href="{% url 'admin_resultados' %}" class="{{ link_class }}"
+           {% if url_name == 'admin_resultados' %}aria-current="page"{% endif %}>
+            Resultados
+        </a>
+    {% else %}
+        <a href="{% url 'aluna_dashboard' %}" class="{{ link_class }}"
+           {% if url_name == 'aluna_dashboard' or url_name == 'fase_aluna' or url_name == 'quiz_responder' or url_name == 'quiz_resultado' %}aria-current="page"{% endif %}>
+            Minha área
+        </a>
+        <a href="{% url 'historico' %}" class="{{ link_class }}"
+           {% if url_name == 'historico' %}aria-current="page"{% endif %}>
+            Histórico
+        </a>
+    {% endif %}
+{% else %}
+    <a href="{% url 'home' %}" class="{{ link_class }}"
+       {% if url_name == 'home' %}aria-current="page"{% endif %}>
+        Início
+    </a>
+    <a href="{% url 'home' %}#sobre" class="{{ link_class }}">Sobre</a>
+    <a href="{% url 'home' %}#funcionalidades" class="{{ link_class }}">Funcionalidades</a>
+{% endif %}
