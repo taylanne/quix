@@ -5,40 +5,46 @@
 {% block content %}
 
     <!-- HERO -->
-    <section class="max-w-7xl mx-auto px-6 py-20">
+    <section class="relative overflow-hidden">
 
-        <div class="grid md:grid-cols-2 gap-12 items-center">
+        <!-- Grade de pontos decorativa (lembra papel quadriculado de caderno de código) -->
+        <div aria-hidden="true"
+             class="pointer-events-none absolute inset-0 bg-[radial-gradient(#0BB4AA33_1.5px,transparent_1.5px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent)]"></div>
+
+        <div class="relative mx-auto grid max-w-7xl items-center gap-10 px-6 py-12 md:grid-cols-2 md:gap-12 md:py-20">
 
             <!-- Texto -->
             <div>
 
-                <span class="text-brand font-semibold">
+                <span class="inline-flex items-center gap-2 rounded-full bg-brand-light px-4 py-1.5 font-semibold text-brand-dark">
+                    <span aria-hidden="true">🚀</span>
                     Aprenda de uma forma diferente
                 </span>
 
-                <h1 class="font-heading text-5xl font-bold leading-tight mt-3">
+                <h1 class="mt-5 font-heading text-4xl font-bold leading-tight sm:text-5xl">
                     Aprenda se divertindo com
-                    <span class="text-accent">
-                        quizzes!
-                    </span>
+                    <span class="text-accent-dark">QuiX!</span>
                 </h1>
 
-                <p class="text-gray-600 text-lg mt-6 max-w-xl">
+                <p class="mt-6 max-w-xl text-lg text-gray-700">
                     Teste seus conhecimentos sobre os conteúdos da Jornada,
                     acompanhe seu progresso e aprenda de uma forma divertida.
                 </p>
 
-                <div class="flex gap-4 mt-8">
+                <div class="mt-8 flex flex-wrap items-center gap-4">
 
                     <a href="{% url 'login' %}"
-                       class="bg-brand text-white px-6 py-3 rounded-lg
-                              font-semibold hover:bg-brand-dark transition">
+                       class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent-dark px-6 py-3 font-semibold text-white shadow-md shadow-accent/30 transition hover:-translate-y-0.5 hover:bg-[#A82F23] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark">
                         Começar agora
+                        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14M13 6l6 6-6 6"/>
+                        </svg>
                     </a>
 
                     <a href="#sobre"
-                       class="px-6 py-3 text-brand font-semibold hover:text-brand-dark">
-                        Saiba mais →
+                       class="inline-flex min-h-[44px] items-center rounded-xl px-4 py-3 font-semibold text-brand-dark underline-offset-4 transition hover:bg-brand-light hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
+                        Saiba mais <span aria-hidden="true" class="ml-1">→</span>
                     </a>
 
                 </div>
@@ -46,28 +52,93 @@
             </div>
 
 
-            <!-- Ilustração temporária -->
-            <div class="flex justify-center">
+            <!-- Ilustração: celular com um quiz, blocos de programação e estrelas -->
+            <figure class="flex flex-col items-center">
 
-                <div class="bg-brand-light rounded-full
-                            w-80 h-80
-                            flex items-center justify-center">
+                <svg viewBox="0 0 400 400" class="h-auto w-full max-w-sm" aria-hidden="true"
+                     xmlns="http://www.w3.org/2000/svg">
 
-                    <div class="text-center">
+                    <!-- Fundo -->
+                    <circle cx="200" cy="200" r="180" fill="#E6F7F6"/>
+                    <circle cx="200" cy="200" r="180" fill="none" stroke="#0BB4AA" stroke-width="2"
+                            stroke-dasharray="4 10" stroke-linecap="round"/>
 
-                        <div class="text-7xl">
-                            📝
-                        </div>
+                    <!-- Bloco de programação (verde), atrás do celular -->
+                    <g transform="translate(22 96) rotate(-10)">
+                        <path d="M0 10a10 10 0 0 1 10-10h14l7 8h18l7-8h54a10 10 0 0 1 10 10v32a10 10 0 0 1-10 10H56l-7 8H31l-7-8H10A10 10 0 0 1 0 42z"
+                              fill="#0BB4AA"/>
+                        <rect x="14" y="20" width="44" height="10" rx="5" fill="#fff" opacity=".9"/>
+                        <rect x="64" y="20" width="26" height="10" rx="5" fill="#fff" opacity=".6"/>
+                    </g>
 
-                        <p class="text-brand-dark font-semibold mt-4">
-                            Aprenda • Responda • Evolua
-                        </p>
+                    <!-- Celular -->
+                    <rect x="122" y="48" width="160" height="300" rx="28" fill="#fff" stroke="#07766F" stroke-width="6"/>
+                    <rect x="177" y="60" width="50" height="8" rx="4" fill="#07766F"/>
 
-                    </div>
+                    <!-- Cabeçalho do quiz -->
+                    <rect x="142" y="84" width="120" height="34" rx="10" fill="#07766F"/>
+                    <rect x="154" y="97" width="46" height="8" rx="4" fill="#fff"/>
+                    <path d="M244 92l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#FFC23D"/>
 
-                </div>
+                    <!-- Barra de progresso -->
+                    <rect x="142" y="130" width="120" height="8" rx="4" fill="#E5E7EB"/>
+                    <rect x="142" y="130" width="80" height="8" rx="4" fill="#F15F4E"/>
 
-            </div>
+                    <!-- Enunciado -->
+                    <rect x="142" y="152" width="120" height="8" rx="4" fill="#D1D5DB"/>
+                    <rect x="142" y="166" width="82" height="8" rx="4" fill="#D1D5DB"/>
+
+                    <!-- Alternativas -->
+                    <rect x="142" y="188" width="120" height="30" rx="10" fill="#fff" stroke="#E5E7EB" stroke-width="2"/>
+                    <rect x="154" y="200" width="58" height="6" rx="3" fill="#D1D5DB"/>
+
+                    <rect x="142" y="226" width="120" height="30" rx="10" fill="#E6F7F6" stroke="#0BB4AA" stroke-width="2.5"/>
+                    <rect x="154" y="238" width="66" height="6" rx="3" fill="#07766F"/>
+                    <circle cx="247" cy="241" r="9" fill="#0BB4AA"/>
+                    <path d="M242.5 241l3 3 5.5-6" fill="none" stroke="#fff" stroke-width="2.4"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <rect x="142" y="264" width="120" height="30" rx="10" fill="#fff" stroke="#E5E7EB" stroke-width="2"/>
+                    <rect x="154" y="276" width="50" height="6" rx="3" fill="#D1D5DB"/>
+
+                    <!-- Botão -->
+                    <rect x="142" y="306" width="120" height="26" rx="13" fill="#C2382A"/>
+                    <rect x="180" y="316" width="44" height="6" rx="3" fill="#fff"/>
+
+                    <!-- Bloco de programação (coral), na frente -->
+                    <g transform="translate(36 262) rotate(8)">
+                        <path d="M0 10a10 10 0 0 1 10-10h14l7 8h18l7-8h44a10 10 0 0 1 10 10v32a10 10 0 0 1-10 10H56l-7 8H31l-7-8H10A10 10 0 0 1 0 42z"
+                              fill="#F15F4E"/>
+                        <rect x="14" y="20" width="34" height="10" rx="5" fill="#fff" opacity=".9"/>
+                        <rect x="54" y="20" width="28" height="10" rx="5" fill="#fff" opacity=".6"/>
+                    </g>
+
+                    <!-- Bloco de programação (amarelo), à direita -->
+                    <g transform="translate(262 300) rotate(-6)">
+                        <path d="M0 10a10 10 0 0 1 10-10h14l7 8h18l7-8h40a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10H56l-7 8H31l-7-8H10A10 10 0 0 1 0 38z"
+                              fill="#FFC23D"/>
+                        <rect x="14" y="18" width="40" height="10" rx="5" fill="#8A5A00" opacity=".55"/>
+                    </g>
+
+                    <!-- Chaves de código -->
+                    <text x="296" y="122" font-family="ui-monospace, monospace" font-size="44" font-weight="700"
+                          fill="#07766F">{ }</text>
+
+                    <!-- Brilhos -->
+                    <path d="M330 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#FFC23D"/>
+                    <path d="M66 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#F15F4E"/>
+                    <path d="M346 222l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#0BB4AA"/>
+                    <circle cx="96" cy="206" r="5" fill="#FFC23D"/>
+                    <circle cx="318" cy="176" r="4" fill="#F15F4E"/>
+                </svg>
+
+                <figcaption class="mt-4 font-semibold text-brand-dark">
+                    Aprenda <span aria-hidden="true" class="text-accent">•</span>
+                    Responda <span aria-hidden="true" class="text-accent">•</span>
+                    Evolua
+                </figcaption>
+
+            </figure>
 
         </div>
 
@@ -76,22 +147,27 @@
 
     <!-- FUNCIONALIDADES -->
     <section id="funcionalidades"
-             class="max-w-7xl mx-auto px-6 pb-20">
+             class="mx-auto max-w-7xl scroll-mt-6 px-6 pb-16 md:pb-20">
 
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid gap-6 md:grid-cols-3">
 
             <!-- Card 1 -->
-            <div class="bg-white border rounded-xl p-7 shadow-sm">
+            <div class="rounded-2xl border border-gray-200 border-t-4 border-t-brand bg-white p-7 shadow-sm">
 
-                <div class="text-4xl mb-4">
-                    🏆
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-light text-brand-dark">
+                    <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
                 </div>
 
-                <h2 class="font-heading text-xl font-bold">
+                <h2 class="mt-4 font-heading text-xl font-bold">
                     Quizzes da Jornada
                 </h2>
 
-                <p class="text-gray-600 mt-2">
+                <p class="mt-2 text-gray-700">
                     Teste seus conhecimentos através de quizzes
                     organizados por módulo ou aula.
                 </p>
@@ -100,17 +176,22 @@
 
 
             <!-- Card 2 -->
-            <div class="bg-white border rounded-xl p-7 shadow-sm">
+            <div class="rounded-2xl border border-gray-200 border-t-4 border-t-accent bg-white p-7 shadow-sm">
 
-                <div class="text-4xl mb-4">
-                    📊
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-light text-accent-dark">
+                    <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20h16"/>
+                        <path d="M5 16l4.5-4.5 3.5 3.5L19 9"/>
+                        <path d="M15 9h4v4"/>
+                    </svg>
                 </div>
 
-                <h2 class="font-heading text-xl font-bold">
+                <h2 class="mt-4 font-heading text-xl font-bold">
                     Acompanhe seu progresso
                 </h2>
 
-                <p class="text-gray-600 mt-2">
+                <p class="mt-2 text-gray-700">
                     Visualize seus resultados e acompanhe sua
                     evolução durante a Jornada.
                 </p>
@@ -119,17 +200,20 @@
 
 
             <!-- Card 3 -->
-            <div class="bg-white border rounded-xl p-7 shadow-sm">
+            <div class="rounded-2xl border border-gray-200 border-t-4 border-t-sol bg-white p-7 shadow-sm">
 
-                <div class="text-4xl mb-4">
-                    🥇
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-sol-light text-sol-dark">
+                    <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>
+                    </svg>
                 </div>
 
-                <h2 class="font-heading text-xl font-bold">
+                <h2 class="mt-4 font-heading text-xl font-bold">
                     Ganhe pontos
                 </h2>
 
-                <p class="text-gray-600 mt-2">
+                <p class="mt-2 text-gray-700">
                     Complete quizzes, acumule pontos e torne
                     o aprendizado mais divertido.
                 </p>
@@ -143,15 +227,15 @@
 
     <!-- SOBRE -->
     <section id="sobre"
-             class="bg-brand-light py-16">
+             class="scroll-mt-6 bg-brand-light py-16">
 
-        <div class="max-w-4xl mx-auto px-6 text-center">
+        <div class="mx-auto max-w-4xl px-6 text-center">
 
             <h2 class="font-heading text-3xl font-bold">
                 Sobre o QuiX
             </h2>
 
-            <p class="text-gray-600 mt-5 text-lg">
+            <p class="mt-5 text-lg text-gray-700">
                 O QuiX é uma plataforma web gamificada desenvolvida
                 para que as alunas da ONG Código X possam testar seus
                 conhecimentos sobre os conteúdos lecionados durante
