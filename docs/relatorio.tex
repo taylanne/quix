@@ -1,0 +1,158 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage{microtype}
+
+\geometry{margin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    pdftitle={Relatório do projeto QuiX},
+    pdfauthor={Grupo QuiX}
+}
+\setlist[itemize]{noitemsep,topsep=4pt}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\hypersetup{pageanchor=false}
+
+\newcommand{\captura}[2]{%
+    \clearpage
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{capturas/#1.png}
+        \caption{#2}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    {\Large Universidade Federal de Ouro Preto\\[0.4em]
+    Disciplina de Programação Web\par}
+    \vspace{2.8cm}
+    {\Huge\bfseries QuiX\par}
+    \vspace{0.6cm}
+    {\Large Relatório de desenvolvimento do projeto\par}
+    \vfill
+    {\large
+    Bárbara Rodrigues Mateus\\
+    Jéssica C. Machado de Souza\\
+    Taylanne Patricia Mendes\\
+    Gabriel Carlos Silva\\
+    Vinícius Nunes dos Anjos\par}
+    \vfill
+    {\large \today\par}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section{Organização do projeto}
+
+O QuiX é uma aplicação web gamificada para apoiar as alunas da ONG Código X na revisão dos conteúdos da Jornada por meio de quizzes. O trabalho foi organizado pelo GitHub, com tarefas acompanhadas em um quadro Kanban:
+
+\begin{center}
+    \href{https://github.com/users/taylanne/projects/2}{Quadro Kanban do projeto QuiX}
+\end{center}
+
+\section{Experiência de desenvolvimento}
+
+\subsection{Tecnologias utilizadas}
+
+\begin{itemize}
+    \item \textbf{Back-end:} Python e Django, incluindo views, formulários, modelos, autenticação e regras de negócio.
+    \item \textbf{Interface:} templates do Django, HTML5, Tailwind CSS via CDN e fontes Inter e Cardo.
+    \item \textbf{Dados:} SQLite no desenvolvimento local e suporte a PostgreSQL para implantação.
+    \item \textbf{Autenticação e arquivos:} Google Identity Services e \texttt{google-auth} para login Google; Pillow para imagens de perfil e de perguntas.
+    \item \textbf{Colaboração e qualidade:} Git, GitHub, GitHub Projects em fluxo Kanban e testes automatizados do Django.
+\end{itemize}
+
+\subsection{Desafios e soluções}
+
+Um dos principais desafios foi conciliar os diferentes perfis e permissões da plataforma: alunas respondem quizzes e acompanham seu desempenho, enquanto mentoras administram cadastros, turmas, fases e resultados. As regras de acesso foram concentradas em componentes próprios e aplicadas às páginas protegidas. O fluxo de cadastro também precisava aguardar a aprovação de uma mentora; por isso, as solicitações ficam pendentes até a revisão.
+
+Outro desafio foi manter o ambiente de desenvolvimento simples sem perder a possibilidade de implantação com PostgreSQL. A configuração permite usar SQLite localmente e alternar o banco por variáveis de ambiente. Para demonstrações e testes manuais, foi criado um comando que prepara contas e conteúdo fictícios em SQLite, sem reutilizar dados reais.
+
+Na experiência de quizzes, também foi necessário diferenciar a nota oficial das tentativas de treino. A primeira tentativa é registrada como resultado oficial, e novas respostas podem ser feitas para prática. Testes automatizados ajudam a verificar esses fluxos e a reduzir regressões durante a integração das funcionalidades.
+
+\section{Contribuições individuais}
+\begin{center}
+    \href{https://github.com/taylanne/quix/branches/active}{Link do histórico de commits no GitHub}
+\end{center}
+
+\subsection{Bárbara Rodrigues Mateus}
+
+\textit{Principais funcionalidades implementadas: a preencher pela integrante.}\\
+
+\subsection{Gabriel Carlos Silva}
+
+\textit{Principais funcionalidades implementadas: a preencher pelo integrante.}\\
+
+\subsection{Jéssica C. Machado de Souza}
+
+Implementei e integrei funcionalidades centrais de autenticação e gestão de usuárias: login e configuração de autenticação Google, cadastro de alunas e mentoras com aprovação, redefinição de senha, edição e gerenciamento de alunas e gestão de turmas. Também contribuí com testes automatizados para os fluxos de cadastro e acesso. Mais recentemente, preparei dados fictícios idempotentes para demonstração e testes locais, incluindo turma, contas de exemplo, quizzes e resultados.
+
+\subsection{Taylanne Patricia Mendes}
+
+\textit{Principais funcionalidades implementadas: a preencher pela integrante.}\\
+
+\subsection{Vinícius Nunes dos Anjos}
+
+\textit{Principais funcionalidades implementadas: a preencher pelo integrante.}\\
+\textit{Link do histórico de commits no GitHub: a inserir.}
+
+\section{Capturas de tela do sistema}
+
+As telas a seguir foram capturadas com o servidor Django local em execução e dados fictícios de demonstração. As credenciais utilizadas são exclusivas do ambiente local. As capturas documentam as páginas públicas, a experiência da aluna e as áreas de gerenciamento disponíveis no sistema.
+
+\subsection{Páginas públicas e conta}
+
+\captura{inicio-publico}{Página inicial pública}
+\captura{login}{Login}
+\captura{cadastro}{Solicitação de cadastro}
+\captura{recuperar-senha}{Formulário de recuperação de senha}
+\captura{senha-enviada}{Confirmação de envio da recuperação de senha}
+\captura{senha-alterada}{Confirmação de redefinição de senha}
+
+\subsection{Área da aluna}
+
+\captura{aluna-inicio}{Início da área da aluna e progresso na Jornada}
+\captura{aluna-fase}{Quizzes disponíveis em uma fase}
+\captura{aluna-responder-quiz}{Formulário de resposta de quiz}
+\captura{aluna-resultado}{Resultado e nota oficial do quiz}
+\captura{aluna-historico}{Histórico de quizzes respondidos}
+\captura{perfil-aluna}{Perfil da aluna}
+
+\subsection{Área da mentora}
+
+\captura{admin-alunas}{Gerenciamento de alunas e solicitações pendentes}
+\captura{admin-editar-aluna}{Edição de aluna}
+\captura{admin-turmas}{Lista de turmas}
+\captura{admin-nova-turma}{Cadastro de turma}
+\captura{admin-editar-turma}{Edição de turma}
+\captura{admin-fases}{Lista de fases}
+\captura{admin-nova-fase}{Cadastro de fase}
+\captura{admin-fase}{Detalhe da fase e seus quizzes}
+\captura{admin-editar-fase}{Edição de fase}
+\captura{admin-editor-quiz}{Editor de quiz}
+\captura{admin-editar-pergunta}{Edição de pergunta e alternativas}
+\captura{admin-resultados}{Consulta de resultados}
+\captura{perfil-mentora}{Perfil da mentora}
+
+\end{document}

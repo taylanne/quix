@@ -48,6 +48,9 @@ Organização: Github Projects utilizando Kanban
 # Kanban do Projeto
 https://github.com/users/taylanne/projects/2
 
+# Documentação
+A documentação técnica (arquitetura, modelo de dados, rotas, autenticação, configuração e estado atual) está em [`docs/`](docs/README.md). Para contribuir, leia o [CONTRIBUTING.md](CONTRIBUTING.md).
+
 # Como rodar
 
 ### 1. Clonar o repositório

@@ -1,0 +1,15 @@
+\babel@toc {brazilian}{}\relax 
+\contentsline {section}{\numberline {1}Organização do projeto}{1}{section.1}%
+\contentsline {section}{\numberline {2}Experiência de desenvolvimento}{1}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Tecnologias utilizadas}{1}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Desafios e soluções}{1}{subsection.2.2}%
+\contentsline {section}{\numberline {3}Contribuições individuais}{1}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Bárbara Rodrigues Mateus}{2}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Gabriel Carlos Silva}{2}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Jéssica C. Machado de Souza}{2}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Taylanne Patricia Mendes}{2}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Vinícius Nunes dos Anjos}{2}{subsection.3.5}%
+\contentsline {section}{\numberline {4}Capturas de tela do sistema}{2}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Páginas públicas e conta}{2}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Área da aluna}{8}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Área da mentora}{14}{subsection.4.3}%
