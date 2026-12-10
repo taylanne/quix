@@ -1,43 +1,25 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turmas | QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-gray-50 text-gray-900">
-    <main class="mx-auto max-w-5xl p-6">
-        <nav class="flex items-center justify-between">
-            <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
-            <div class="flex items-center gap-5">
-                <a href="{% url 'admin_alunas' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Alunas</a>
-                <a href="{% url 'admin_resultados' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Resultados</a>
-                <a href="{% url 'turma_lista' %}" class="text-sm font-semibold text-green-700">Turmas</a>
-                <a href="{% url 'perfil' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Meu perfil</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button class="text-sm font-medium text-green-700" type="submit">Sair</button>
-                </form>
-            </div>
-        </nav>
+{% extends "base.html" %}
 
-        <header class="mt-10 flex flex-wrap items-end justify-between gap-4">
+{% block title %}Turmas | QuiX{% endblock %}
+
+{% block content %}
+    <main class="mx-auto w-full max-w-7xl px-6 py-10">
+        <header class="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <p class="font-semibold text-green-700">Área administrativa</p>
-                <h1 class="mt-2 text-3xl font-bold">Turmas</h1>
+                <p class="font-semibold text-brand-dark">Área administrativa</p>
+                <h1 class="mt-2 font-heading text-3xl font-bold">Turmas</h1>
                 <p class="mt-1 text-sm text-gray-600">
-                    Organize as turmas e atribua cada aluna na tela de edição.
+                    Crie as turmas e abra uma delas para definir as alunas e agendar a liberação dos quizzes.
                 </p>
             </div>
             <a href="{% url 'turma_nova' %}"
-               class="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800">
+               class="rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark">
                 Nova turma
             </a>
         </header>
 
         {% for message in messages %}
-            <p class="mt-4 rounded-lg p-3 text-sm {% if message.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-green-50 text-green-800{% endif %}" role="status">
+            <p class="mt-4 rounded-lg p-3 text-sm {% if message.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-brand-light text-brand-dark{% endif %}" role="status">
                 {{ message }}
             </p>
         {% endfor %}
@@ -55,11 +37,16 @@
                     <tbody>
                         {% for turma in turmas %}
                             <tr class="border-b last:border-0">
-                                <td class="py-3 pr-4 font-medium">{{ turma.nome }}</td>
+                                <td class="py-3 pr-4 font-medium">
+                                    <a class="text-brand-dark hover:underline"
+                                       href="{% url 'turma_detalhe' turma.pk %}">{{ turma.nome }}</a>
+                                </td>
                                 <td class="py-3 pr-4">{{ turma.alunas_count }}</td>
                                 <td class="py-3">
                                     <div class="flex items-center gap-4">
-                                        <a class="font-medium text-green-700"
+                                        <a class="font-medium text-brand-dark"
+                                           href="{% url 'turma_detalhe' turma.pk %}">Gerenciar</a>
+                                        <a class="font-medium text-brand-dark"
                                            href="{% url 'turma_editar' turma.pk %}">Editar</a>
                                         <form method="post" action="{% url 'turma_remover' turma.pk %}"
                                               onsubmit="return confirm('Remover esta turma? Turmas com alunas vinculadas não podem ser removidas.')">
@@ -72,7 +59,7 @@
                         {% empty %}
                             <tr>
                                 <td class="py-5 text-gray-500" colspan="3">
-                                    Nenhuma turma cadastrada. Crie uma para atribuí-la às alunas.
+                                    Nenhuma turma cadastrada. Crie uma para reunir as alunas e liberar os quizzes.
                                 </td>
                             </tr>
                         {% endfor %}
@@ -81,8 +68,7 @@
             </div>
         </section>
 
-        <a class="mt-6 inline-block text-sm font-medium text-green-700"
+        <a class="mt-6 inline-block text-sm font-medium text-brand-dark"
            href="{% url 'admin_alunas' %}">Voltar para alunas</a>
     </main>
-</body>
-</html>
+{% endblock %}

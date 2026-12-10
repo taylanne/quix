@@ -1,30 +1,19 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solicitação enviada | QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { light: "#E6F7F6", DEFAULT: "#0BB4AA", dark: "#08877F" },
-                        accent: { light: "#FDECEA", DEFAULT: "#F15F4E", dark: "#D9412F" },
-                    },
-                },
-            },
-        };
-    </script>
-</head>
-<body class="flex min-h-screen items-center justify-center bg-brand-light px-4 py-10 font-sans text-gray-900">
-    <main class="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 text-center shadow-xl shadow-brand/10">
+{% extends "base.html" %}
+
+{% block title %}Solicitação enviada | QuiX{% endblock %}
+
+{% block content %}
+    <div class="flex min-h-[65vh] items-center justify-center bg-brand-light px-4 py-10">
+      <main class="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 text-center shadow-xl shadow-brand/10">
         <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-light text-2xl text-brand-dark"
               aria-hidden="true">✓</span>
-        <h1 class="mt-5 text-2xl font-bold">Solicitação enviada</h1>
+        <h1 class="mt-5 font-heading text-2xl font-bold">Solicitação enviada</h1>
         <p class="mt-3 text-gray-600">
-            Sua conta ficará disponível depois que a mentora responsável aprovar o cadastro.
+            {% if tipo_solicitado == "mentora" %}
+                O acesso ficará disponível depois que a administradora do QuiX aprovar sua solicitação.
+            {% else %}
+                O acesso ficará disponível depois que a mentora responsável aprovar seu cadastro.
+            {% endif %}
         </p>
         {% if mentora_responsavel %}
             <p class="mt-3 text-sm text-gray-600">
@@ -36,6 +25,6 @@
            class="mt-6 inline-block rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark">
             Voltar para entrar
         </a>
-    </main>
-</body>
-</html>
+      </main>
+    </div>
+{% endblock %}

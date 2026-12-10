@@ -3,51 +3,112 @@
 {% block title %}Resultado · Quiz {{ quiz.get_tipo_display|lower }} · QuiX{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto px-6 py-10">
+<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
 
-    <a href="{% url 'fase_aluna' quiz.fase.id %}" class="text-brand-dark font-medium hover:underline">← Voltar para a fase</a>
+    <a href="{% url 'fase_aluna' quiz.fase.id %}"
+       class="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-medium text-brand-dark underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
+        <span aria-hidden="true">←</span> Voltar para a fase
+    </a>
 
-    <div class="mt-4 mb-6">
-        <p class="text-sm font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · Quiz {{ quiz.get_tipo_display|lower }}</p>
+    <div class="mt-4 mb-6 max-w-3xl">
+        <p class="font-semibold text-brand-dark">Fase {{ quiz.fase.numero }} · Quiz {{ quiz.get_tipo_display|lower }}</p>
         <h1 class="font-heading text-3xl font-bold">Resultado</h1>
     </div>
 
-    <div class="bg-white border rounded-xl p-6 shadow-sm mb-8 grid gap-4 sm:grid-cols-2">
-        <div>
-            <p class="text-sm text-gray-500">{% if tentativa.oficial %}Esta tentativa (oficial){% else %}Esta tentativa (treino){% endif %}</p>
-            <p class="text-3xl font-bold text-brand-dark">{{ tentativa.acertos }}/{{ tentativa.total }}</p>
-            <p class="text-sm text-gray-600">{{ nota }}% de acertos</p>
-        </div>
-        <div>
-            <p class="text-sm text-gray-500">Nota oficial (1ª tentativa)</p>
-            <p class="text-3xl font-bold">{{ oficial.acertos }}/{{ oficial.total }}</p>
-            <p class="text-sm text-gray-600">{{ nota_oficial }}% · {{ total_tentativas }} tentativa{{ total_tentativas|pluralize }}</p>
-        </div>
-        {% if not tentativa.oficial %}
-            <p class="sm:col-span-2 text-sm text-gray-500">Refazer serve para treinar: sua nota oficial continua sendo a da primeira tentativa.</p>
-        {% endif %}
-    </div>
-
-    <ol class="space-y-4">
-        {% for item in correcao %}
-            <li class="bg-white border rounded-xl p-5 shadow-sm {% if item.acertou %}border-l-4 border-l-brand{% else %}border-l-4 border-l-accent{% endif %}">
-                <p class="text-sm font-semibold {% if item.acertou %}text-brand-dark{% else %}text-accent-dark{% endif %}">
-                    Pergunta {{ forloop.counter }} · {% if item.acertou %}Acertou ✓{% else %}Errou ✗{% endif %}
+    <!-- Placar -->
+    <section class="mb-8 max-w-3xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div class="flex flex-col items-center gap-4 bg-gradient-to-br from-brand-light via-white to-sol-light px-6 py-8 text-center sm:flex-row sm:text-left">
+            {% include "partials/_selo.html" with selo="conquistado" classe="h-20 w-20" %}
+            <div>
+                <p class="font-heading text-3xl font-bold text-gray-900">
+                    {% if nota == 100 %}
+                        Incrível, você gabaritou!
+                    {% elif nota >= 50 %}
+                        Mandou bem!
+                    {% else %}
+                        Bom começo!
+                    {% endif %}
                 </p>
-                <p class="mt-1 font-medium">{{ item.pergunta.enunciado|linebreaksbr }}</p>
+                <p class="mt-1 text-lg text-gray-700">
+                    Você acertou <strong class="text-brand-dark">{{ tentativa.acertos }} de {{ tentativa.total }}</strong>.
+                    {% if nota < 100 %}Veja abaixo as respostas certas.{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="grid gap-4 border-t border-gray-200 p-6 sm:grid-cols-2">
+            <div>
+                <p class="font-medium text-gray-700">{% if tentativa.oficial %}Esta tentativa (oficial){% else %}Esta tentativa (treino){% endif %}</p>
+                <p class="font-heading text-4xl font-bold text-brand-dark">{{ tentativa.acertos }}/{{ tentativa.total }}</p>
+                <p class="text-gray-700">{{ nota }}% de acertos</p>
+            </div>
+            <div>
+                <p class="font-medium text-gray-700">Nota oficial (1ª tentativa)</p>
+                <p class="font-heading text-4xl font-bold text-gray-900">{{ oficial.acertos }}/{{ oficial.total }}</p>
+                <p class="text-gray-700">{{ nota_oficial }}% · {{ total_tentativas }} tentativa{{ total_tentativas|pluralize }}</p>
+            </div>
+            {% if not tentativa.oficial %}
+                <p class="flex items-start gap-2 rounded-xl bg-sol-light px-4 py-3 text-sol-dark sm:col-span-2">
+                    <span aria-hidden="true">💡</span>
+                    Refazer serve para treinar: sua nota oficial continua sendo a da primeira tentativa.
+                </p>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Correção -->
+    <h2 class="mb-4 max-w-3xl font-heading text-2xl font-bold">Correção</h2>
+    <ol class="max-w-3xl space-y-4">
+        {% for item in correcao %}
+            <li class="rounded-2xl border border-gray-200 border-l-8 bg-white p-5 shadow-sm {% if item.acertou %}border-l-brand{% else %}border-l-accent{% endif %}">
+                <p class="flex flex-wrap items-center gap-2 font-semibold {% if item.acertou %}text-brand-dark{% else %}text-accent-dark{% endif %}">
+                    {% if item.acertou %}
+                        <svg aria-hidden="true" class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M8 12.5l2.8 2.8L16.5 9.5"/>
+                        </svg>
+                        Pergunta {{ forloop.counter }} · Mandou bem!
+                    {% else %}
+                        <svg aria-hidden="true" class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 7.5v5.5M12 16.5h.01"/>
+                        </svg>
+                        Pergunta {{ forloop.counter }} · Quase! Veja a resposta certa
+                    {% endif %}
+                </p>
+                <p class="mt-2 font-medium text-gray-900">{{ item.pergunta.enunciado|linebreaksbr }}</p>
                 {% if item.pergunta.imagem %}
                     <img src="{{ item.pergunta.imagem.url }}" alt="Imagem da pergunta {{ forloop.counter }}"
-                         class="mt-3 max-h-48 rounded-lg border">
+                         class="mt-3 h-auto max-h-48 max-w-full rounded-xl border">
                 {% endif %}
-                <ul class="mt-3 space-y-1">
+                <ul class="mt-4 space-y-2">
                     {% for alternativa in item.pergunta.alternativas.all %}
-                        <li class="rounded-lg px-3 py-1.5
-                            {% if alternativa.correta %}bg-brand-light text-brand-dark font-semibold
-                            {% elif alternativa.id == item.escolhida_id %}bg-accent-light text-accent-dark
-                            {% else %}text-gray-600{% endif %}">
-                            {{ alternativa.texto }}
-                            {% if alternativa.id == item.escolhida_id %}<span class="text-xs">(sua resposta)</span>{% endif %}
-                            {% if alternativa.correta %}<span class="text-xs">✓ correta</span>{% endif %}
+                        <li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-2 px-4 py-2.5
+                            {% if alternativa.correta %}border-brand bg-brand-light font-semibold text-brand-dark
+                            {% elif alternativa.id == item.escolhida_id %}border-accent bg-accent-light text-accent-dark
+                            {% else %}border-transparent text-gray-700{% endif %}">
+                            {% if alternativa.correta %}
+                                <svg aria-hidden="true" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                     stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                                </svg>
+                            {% elif alternativa.id == item.escolhida_id %}
+                                <svg aria-hidden="true" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                     stroke-width="2.6" stroke-linecap="round">
+                                    <path d="M7 7l10 10M17 7L7 17"/>
+                                </svg>
+                            {% else %}
+                                <span aria-hidden="true" class="h-5 w-5 shrink-0"></span>
+                            {% endif %}
+                            <span class="flex-1">{{ alternativa.texto }}</span>
+                            {% if alternativa.id == item.escolhida_id %}
+                                <span class="rounded-full bg-white px-2.5 py-0.5 text-sm font-semibold">sua resposta</span>
+                            {% endif %}
+                            {% if alternativa.correta %}
+                                <span class="rounded-full bg-white px-2.5 py-0.5 text-sm font-semibold">resposta certa</span>
+                            {% endif %}
                         </li>
                     {% endfor %}
                 </ul>
@@ -55,13 +116,18 @@
         {% endfor %}
     </ol>
 
-    <div class="mt-8 flex gap-3">
+    <div class="mt-8 flex max-w-3xl flex-wrap gap-3">
         <a href="{% url 'quiz_responder' quiz.id %}"
-           class="bg-brand text-white px-5 py-2 rounded-lg font-medium hover:bg-brand-dark transition">
-            Refazer quiz
+           class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-dark px-5 py-2 font-semibold text-white transition hover:bg-[#065F59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
+            <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5"/>
+                <path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/>
+            </svg>
+            Treinar de novo
         </a>
         <a href="{% url 'fase_aluna' quiz.fase.id %}"
-           class="border border-brand text-brand-dark px-5 py-2 rounded-lg font-medium hover:bg-brand-light transition">
+           class="inline-flex min-h-[44px] items-center rounded-xl border-2 border-brand-dark px-5 py-2 font-semibold text-brand-dark transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark">
             Voltar para a fase
         </a>
     </div>

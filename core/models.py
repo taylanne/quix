@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Turma(models.Model):
@@ -81,6 +82,41 @@ class Quiz(models.Model):
 
     def __str__(self):
         return f"{self.fase} - {self.get_tipo_display()}"
+
+
+class LiberacaoQuerySet(models.QuerySet):
+    def disponiveis(self):
+        """Liberações cuja data já chegou.
+
+        "Hoje" vale no fuso do projeto (TIME_ZONE = America/Sao_Paulo), então um quiz
+        liberado para amanhã só passa a valer à meia-noite de Brasília, e não à de UTC.
+        """
+        return self.filter(data__lte=timezone.localdate())
+
+
+class Liberacao(models.Model):
+    """Libera um quiz para uma turma a partir de uma data (uma por quiz e turma)."""
+
+    turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name="liberacoes")
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="liberacoes")
+    data = models.DateField()
+
+    objects = LiberacaoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["data", "quiz__fase__numero", "-quiz__tipo"]
+        verbose_name = "liberação"
+        verbose_name_plural = "liberações"
+        constraints = [
+            models.UniqueConstraint(fields=["turma", "quiz"], name="um_quiz_liberado_uma_vez_por_turma"),
+        ]
+
+    def __str__(self):
+        return f"{self.quiz} - {self.turma} ({self.data:%d/%m/%Y})"
+
+    @property
+    def disponivel(self):
+        return self.data <= timezone.localdate()
 
 
 class Pergunta(models.Model):

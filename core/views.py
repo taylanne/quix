@@ -1,3 +1,4 @@
+import csv
 import json
 
 from django.conf import settings
@@ -6,9 +7,16 @@ from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
-from django.http import Http404, HttpResponseForbidden, JsonResponse
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseForbidden,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
@@ -23,10 +31,21 @@ from .forms import (
     FotoPerfilForm,
     LocalLoginForm,
     FaseForm,
+    DataLiberacaoForm,
+    LiberacaoForm,
     PerguntaForm,
     TurmaForm,
 )
-from .models import Alternativa, Fase, PerfilUsuario, Pergunta, Quiz, Tentativa, Turma
+from .models import (
+    Alternativa,
+    Fase,
+    Liberacao,
+    PerfilUsuario,
+    Pergunta,
+    Quiz,
+    Tentativa,
+    Turma,
+)
 from .quiz_aluna import (
     RespostasInvalidas,
     fases_da_aluna,
@@ -38,6 +57,15 @@ from .resultados import (
     consultar_resultados_mentora,
     historico_aluna,
     resumo_desempenho_aluna,
+    resumo_pendencias_mentora,
+)
+from .turmas import (
+    adicionar_alunas,
+    alunas_ativas,
+    alunas_da_turma,
+    alunas_para_adicionar,
+    cronograma_da_turma,
+    remover_aluna_da_turma,
 )
 
 User = get_user_model()
@@ -212,12 +240,7 @@ def aluna_historico(request):
 
 
 def _alunas_ativas():
-    return User.objects.filter(
-        perfil__tipo=PerfilUsuario.Tipo.ALUNA,
-        is_active=True,
-        is_staff=False,
-        is_superuser=False,
-    )
+    return alunas_ativas()
 
 
 def _username_for_email(email):
@@ -246,38 +269,83 @@ def _mentoras_disponiveis():
     )
 
 
+def _is_configured_admin_approver(user):
+    return (
+        user.is_authenticated
+        and user.is_active
+        and user.is_superuser
+        and user.email.casefold() == settings.QUIX_ADMIN_APPROVER_EMAIL
+    )
+
+
+def _admin_approver_profile():
+    if not settings.QUIX_ADMIN_APPROVER_EMAIL:
+        return None
+    return (
+        PerfilUsuario.objects.filter(
+            usuario__email__iexact=settings.QUIX_ADMIN_APPROVER_EMAIL,
+            usuario__is_active=True,
+            usuario__is_superuser=True,
+            tipo=PerfilUsuario.Tipo.MENTORA,
+        )
+        .select_related("usuario")
+        .first()
+    )
+
+
 def cadastro(request):
     if request.user.is_authenticated:
         return redirect("home")
     mentoras = _mentoras_disponiveis()
+    admin_aprovador = _admin_approver_profile()
     form = CadastroForm(request.POST or None, mentoras=mentoras)
     if request.method == "POST" and form.is_valid():
-        nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
-        with transaction.atomic():
-            user = User.objects.create_user(
-                username=_username_for_email(form.cleaned_data["email"]),
-                email=form.cleaned_data["email"],
-                first_name=nome[0],
-                last_name=nome[1] if len(nome) > 1 else "",
-                password=form.cleaned_data["password"],
-                is_active=False,
+        tipo_solicitado = form.cleaned_data["tipo_solicitado"]
+        if tipo_solicitado == PerfilUsuario.Tipo.MENTORA and admin_aprovador is None:
+            form.add_error(
+                None,
+                "Não foi possível enviar o cadastro de mentora: "
+                "a conta administradora responsável não está configurada.",
             )
-            perfil, _ = get_or_create_profile(user)
-            perfil.tipo = form.cleaned_data["tipo_solicitado"]
-            perfil.cadastro_pendente = True
-            perfil.mentora_responsavel = form.cleaned_data["mentora_responsavel"]
-            perfil.save(
-                update_fields=["tipo", "cadastro_pendente", "mentora_responsavel"]
+        else:
+            nome = form.cleaned_data["nome"].strip().split(maxsplit=1)
+            responsavel = (
+                form.cleaned_data["mentora_responsavel"]
+                if tipo_solicitado == PerfilUsuario.Tipo.ALUNA
+                else admin_aprovador
             )
-        return render(
-            request,
-            "auth/cadastro_enviado.html",
-            {"mentora_responsavel": perfil.mentora_responsavel},
-        )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=_username_for_email(form.cleaned_data["email"]),
+                    email=form.cleaned_data["email"],
+                    first_name=nome[0],
+                    last_name=nome[1] if len(nome) > 1 else "",
+                    password=form.cleaned_data["password"],
+                    is_active=False,
+                )
+                perfil, _ = get_or_create_profile(user)
+                perfil.tipo = tipo_solicitado
+                perfil.cadastro_pendente = True
+                perfil.mentora_responsavel = responsavel
+                perfil.save(
+                    update_fields=["tipo", "cadastro_pendente", "mentora_responsavel"]
+                )
+            return render(
+                request,
+                "auth/cadastro_enviado.html",
+                {
+                    "mentora_responsavel": perfil.mentora_responsavel,
+                    "tipo_solicitado": perfil.tipo,
+                },
+            )
     return render(
         request,
         "auth/cadastro.html",
-        {"form": form, "mentoras_disponiveis": mentoras.exists()},
+        {
+            "form": form,
+            "mentoras_disponiveis": mentoras.exists(),
+            "admin_aprovador": admin_aprovador,
+        },
     )
 
 
@@ -292,20 +360,32 @@ def admin_alunas(request):
             | Q(last_name__icontains=consulta)
             | Q(email__icontains=consulta)
         )
+    cadastros_pendentes = PerfilUsuario.objects.filter(
+        cadastro_pendente=True,
+        usuario__is_active=False,
+    ).select_related("usuario")
+    if _is_configured_admin_approver(request.user):
+        cadastros_pendentes = cadastros_pendentes.filter(
+            Q(
+                tipo=PerfilUsuario.Tipo.ALUNA,
+                mentora_responsavel__usuario=request.user,
+            )
+            | Q(tipo=PerfilUsuario.Tipo.MENTORA)
+        )
+    else:
+        cadastros_pendentes = cadastros_pendentes.filter(
+            tipo=PerfilUsuario.Tipo.ALUNA,
+            mentora_responsavel__usuario=request.user,
+        )
     return render(
         request,
         "core/admin/alunas.html",
         {
             "alunas": alunas,
             "consulta": consulta,
-            "cadastros_pendentes": PerfilUsuario.objects.filter(
-                tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
-                cadastro_pendente=True,
-                usuario__is_active=False,
-                mentora_responsavel__usuario=request.user,
-            )
-            .select_related("usuario")
-            .order_by("usuario__date_joined"),
+            "cadastros_pendentes": cadastros_pendentes.order_by(
+                "usuario__date_joined"
+            ),
         },
     )
 
@@ -313,14 +393,25 @@ def admin_alunas(request):
 @mentor_required
 @require_POST
 def aprovar_cadastro(request, user_id):
-    perfil = get_object_or_404(
-        PerfilUsuario.objects.select_related("usuario"),
+    pendente = PerfilUsuario.objects.select_related("usuario").filter(
         usuario_id=user_id,
-        tipo__in=(PerfilUsuario.Tipo.ALUNA, PerfilUsuario.Tipo.MENTORA),
         cadastro_pendente=True,
         usuario__is_active=False,
-        mentora_responsavel__usuario=request.user,
     )
+    if _is_configured_admin_approver(request.user):
+        pendente = pendente.filter(
+            Q(
+                tipo=PerfilUsuario.Tipo.ALUNA,
+                mentora_responsavel__usuario=request.user,
+            )
+            | Q(tipo=PerfilUsuario.Tipo.MENTORA)
+        )
+    else:
+        pendente = pendente.filter(
+            tipo=PerfilUsuario.Tipo.ALUNA,
+            mentora_responsavel__usuario=request.user,
+        )
+    perfil = get_object_or_404(pendente)
     with transaction.atomic():
         perfil.cadastro_pendente = False
         perfil.save(update_fields=["cadastro_pendente"])
@@ -415,6 +506,105 @@ def turma_remover(request, turma_id):
     return redirect("turma_lista")
 
 
+def _voltar_para_turma(turma, ancora=""):
+    return redirect(f"{reverse('turma_detalhe', args=[turma.pk])}{ancora}")
+
+
+def _erros_do_form(form):
+    return " ".join(erro for erros in form.errors.values() for erro in erros)
+
+
+@mentor_required
+@require_GET
+def turma_detalhe(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    return render(
+        request,
+        "core/admin/turma_detalhe.html",
+        {
+            "turma": turma,
+            "alunas": alunas_da_turma(turma),
+            "candidatas": alunas_para_adicionar(turma),
+            "cronograma": cronograma_da_turma(turma),
+        },
+    )
+
+
+@mentor_required
+@require_POST
+def turma_alunas_adicionar(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    ids = request.POST.getlist("alunas")
+    if not ids or not all(valor.isdecimal() for valor in ids):
+        messages.error(request, "Selecione ao menos uma aluna para adicionar.")
+        return _voltar_para_turma(turma, "#alunas")
+    alunas, invalidos = adicionar_alunas(turma, [int(valor) for valor in ids])
+    if invalidos:
+        messages.error(request, "Não foi possível adicionar: uma das alunas não está mais disponível.")
+    else:
+        messages.success(
+            request,
+            "Aluna adicionada à turma." if len(alunas) == 1 else f"{len(alunas)} alunas adicionadas à turma.",
+        )
+    return _voltar_para_turma(turma, "#alunas")
+
+
+@mentor_required
+@require_POST
+def turma_aluna_remover(request, turma_id, user_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    if remover_aluna_da_turma(turma, user_id):
+        messages.success(request, "Aluna removida da turma.")
+    else:
+        messages.error(request, "Essa aluna não faz parte da turma.")
+    return _voltar_para_turma(turma, "#alunas")
+
+
+@mentor_required
+@require_POST
+def turma_liberar(request, turma_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    form = LiberacaoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _erros_do_form(form))
+        return _voltar_para_turma(turma, "#cronograma")
+    _, criada = Liberacao.objects.get_or_create(
+        turma=turma,
+        quiz=form.cleaned_data["quiz"],
+        defaults={"data": form.cleaned_data["data"]},
+    )
+    if criada:
+        messages.success(request, "Quiz liberado para a turma.")
+    else:
+        messages.error(request, "Esse quiz já está liberado para a turma. Altere a data na lista.")
+    return _voltar_para_turma(turma, "#cronograma")
+
+
+@mentor_required
+@require_POST
+def turma_liberacao_editar(request, turma_id, quiz_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    liberacao = get_object_or_404(Liberacao, turma=turma, quiz_id=quiz_id)
+    form = DataLiberacaoForm(request.POST)
+    if form.is_valid():
+        liberacao.data = form.cleaned_data["data"]
+        liberacao.save(update_fields=["data"])
+        messages.success(request, "Data de liberação atualizada.")
+    else:
+        messages.error(request, _erros_do_form(form))
+    return _voltar_para_turma(turma, "#cronograma")
+
+
+@mentor_required
+@require_POST
+def turma_liberacao_remover(request, turma_id, quiz_id):
+    turma = get_object_or_404(Turma, pk=turma_id)
+    liberacao = get_object_or_404(Liberacao, turma=turma, quiz_id=quiz_id)
+    liberacao.delete()
+    messages.success(request, "Liberação retirada: o quiz deixou de aparecer para a turma.")
+    return _voltar_para_turma(turma, "#cronograma")
+
+
 @mentor_required
 @require_POST
 def remover_aluna(request, user_id):
@@ -426,21 +616,44 @@ def remover_aluna(request, user_id):
 
 @mentor_required
 def admin_resultados(request):
-    fase_id = request.GET.get("fase") or None
-    quiz_id = request.GET.get("quiz") or None
-    aluna_id = request.GET.get("aluna") or None
+    filtros = _filtros_resultados(request)
+    if filtros is None:
+        return HttpResponseBadRequest("Filtro de resultados inválido.")
 
     resultados = consultar_resultados_mentora(
-        fase_id=fase_id,
-        quiz_id=quiz_id,
-        aluna_id=aluna_id,
+        **filtros,
     )
+    if request.GET.get("formato") == "csv":
+        return _exportar_resultados_csv(resultados)
 
+    acertos_gerais = sum(resultado["acertos"] for resultado in resultados)
+    total_questoes_geral = sum(resultado["total"] for resultado in resultados)
     media_geral = (
-        round(sum(r["nota_percentual"] for r in resultados) / len(resultados))
-        if resultados
+        round(acertos_gerais / total_questoes_geral * 100)
+        if total_questoes_geral
         else 0
     )
+
+    alunas_queryset = _alunas_ativas()
+    if filtros["turma_id"] == "sem-turma":
+        alunas_queryset = alunas_queryset.filter(perfil__turma__isnull=True)
+    elif filtros["turma_id"]:
+        alunas_queryset = alunas_queryset.filter(perfil__turma_id=filtros["turma_id"])
+    if filtros["aluna_id"]:
+        alunas_queryset = alunas_queryset.filter(pk=filtros["aluna_id"])
+    alunas = list(alunas_queryset.order_by("first_name", "email"))
+
+    quizzes_queryset = (
+        Quiz.objects.filter(perguntas__isnull=False)
+        .select_related("fase")
+        .distinct()
+    )
+    if filtros["fase_id"]:
+        quizzes_queryset = quizzes_queryset.filter(fase_id=filtros["fase_id"])
+    if filtros["quiz_id"]:
+        quizzes_queryset = quizzes_queryset.filter(pk=filtros["quiz_id"])
+    quizzes = list(quizzes_queryset)
+    resumo_pendencias = resumo_pendencias_mentora(alunas, quizzes)
 
     return render(
         request,
@@ -448,13 +661,18 @@ def admin_resultados(request):
         {
             "resultados": resultados,
             "media_geral": media_geral,
+            "acertos_gerais": acertos_gerais,
+            "total_questoes_geral": total_questoes_geral,
+            "resumo_pendencias": resumo_pendencias,
             "fases": Fase.objects.all(),
             "quizzes": Quiz.objects.select_related("fase").all(),
-            "alunas": _alunas_ativas().order_by("first_name", "email"),
+            "alunas": alunas,
+            "turmas": Turma.objects.all(),
             "filtros": {
-                "fase": str(fase_id or ""),
-                "quiz": str(quiz_id or ""),
-                "aluna": str(aluna_id or ""),
+                "fase": str(filtros["fase_id"] or ""),
+                "quiz": str(filtros["quiz_id"] or ""),
+                "aluna": str(filtros["aluna_id"] or ""),
+                "turma": str(filtros["turma_id"] or ""),
             },
         },
     )
@@ -462,19 +680,81 @@ def admin_resultados(request):
 
 @mentor_required
 def api_resultados(request):
-    fase_id = request.GET.get("fase") or None
-    quiz_id = request.GET.get("quiz") or None
-    aluna_id = request.GET.get("aluna") or None
+    filtros = _filtros_resultados(request)
+    if filtros is None:
+        return HttpResponseBadRequest("Filtro de resultados inválido.")
 
-    resultados = consultar_resultados_mentora(
-        fase_id=fase_id,
-        quiz_id=quiz_id,
-        aluna_id=aluna_id,
-    )
+    resultados = consultar_resultados_mentora(**filtros)
     for r in resultados:
         r["criada_em"] = r["criada_em"].isoformat()
 
     return JsonResponse({"resultados": resultados})
+
+
+def _filtros_resultados(request):
+    filtros = {
+        "fase_id": request.GET.get("fase") or None,
+        "quiz_id": request.GET.get("quiz") or None,
+        "aluna_id": request.GET.get("aluna") or None,
+        "turma_id": request.GET.get("turma") or None,
+    }
+    for campo, valor in filtros.items():
+        if (
+            valor
+            and not (campo == "turma_id" and valor == "sem-turma")
+            and not valor.isdecimal()
+        ):
+            return None
+    return filtros
+
+
+def _valor_csv_seguro(valor):
+    valor = str(valor)
+    valor_sem_espacos = valor.lstrip()
+    if valor.startswith(("\t", "\r")) or valor_sem_espacos.startswith(
+        ("=", "+", "-", "@")
+    ):
+        return "'" + valor
+    return valor
+
+
+def _exportar_resultados_csv(resultados):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="resultados-quix.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow(
+        [
+            "Turma",
+            "Aluna",
+            "E-mail",
+            "Fase",
+            "Quiz",
+            "Acertos",
+            "Questões",
+            "Nota (%)",
+            "Tentativas",
+            "Data oficial",
+        ]
+    )
+    for resultado in resultados:
+        writer.writerow(
+            [
+                _valor_csv_seguro(resultado["turma_nome"]),
+                _valor_csv_seguro(resultado["aluna_nome"]),
+                _valor_csv_seguro(resultado["aluna_email"]),
+                _valor_csv_seguro(
+                    f'Fase {resultado["fase_numero"]} - {resultado["fase_nome"]}'
+                ),
+                _valor_csv_seguro(resultado["quiz_tipo_label"]),
+                resultado["acertos"],
+                resultado["total"],
+                resultado["nota_percentual"],
+                resultado["tentativas_total"],
+                timezone.localtime(resultado["criada_em"]).strftime("%d/%m/%Y %H:%M"),
+            ]
+        )
+    return response
 
 
 
@@ -716,4 +996,4 @@ def quiz_resultado(request, quiz_id):
             "total_tentativas": tentativas.count(),
             "correcao": correcao,
         },
-    )
+    )

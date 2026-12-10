@@ -1,68 +1,104 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minha área | QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-gray-50 text-gray-900">
-    <main class="mx-auto max-w-4xl p-6">
-        <nav class="flex items-center justify-between">
-            <a href="{% url 'home' %}" class="text-2xl font-bold text-green-700">QuiX</a>
-            <div class="flex items-center gap-5">
-                <a href="{% url 'aluna_dashboard' %}" class="text-sm font-semibold text-green-700">Início</a>
-                <a href="{% url 'historico' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Histórico</a>
-                <a href="{% url 'perfil' %}" class="text-sm font-medium text-gray-700 hover:text-green-700">Meu perfil</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button class="text-sm font-medium text-green-700" type="submit">Sair</button>
-                </form>
-            </div>
-        </nav>
+{% extends "base.html" %}
 
-        <section class="mt-10 rounded-xl border bg-white p-8 shadow-sm">
-            <p class="font-semibold text-green-700">Minha área</p>
-            <h1 class="mt-2 text-3xl font-bold">
-                Olá, {{ request.user.first_name|default:request.user.email }}!
+{% block title %}Minha área | QuiX{% endblock %}
+
+{% block content %}
+    <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <section class="relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+
+            <!-- Foguete decorativo -->
+            <svg viewBox="0 0 96 96" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                 class="pointer-events-none absolute right-4 top-4 hidden h-24 w-24 sm:block">
+                <circle cx="48" cy="48" r="44" fill="#E6F7F6"/>
+                <path d="M48 14c10 8 15 20 15 34l-5 10H38l-5-10c0-14 5-26 15-34z" fill="#fff" stroke="#07766F"
+                      stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="48" cy="38" r="6" fill="#0BB4AA" stroke="#07766F" stroke-width="2.5"/>
+                <path d="M34 46 24 60l12-3zM62 46l10 14-12-3z" fill="#F15F4E"/>
+                <path d="M42 60c0 8 6 15 6 15s6-7 6-15z" fill="#FFC23D"/>
+                <path d="M78 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFC23D"/>
+                <circle cx="20" cy="30" r="3" fill="#F15F4E"/>
+            </svg>
+
+            <p class="font-semibold text-brand-dark">Minha área</p>
+            <h1 class="mt-2 pr-0 font-heading text-3xl font-bold sm:pr-28">
+                Olá, {{ request.user.first_name|default:request.user.email }}! <span aria-hidden="true">👋</span>
             </h1>
+            <p class="mt-1 text-lg text-gray-700">Bora programar hoje?</p>
 
             <!-- Cards de Pontuação e Progresso -->
             <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div class="rounded-lg border bg-gray-50 p-4">
-                    <p class="text-sm text-gray-500">Pontuação oficial</p>
-                    <p class="mt-1 text-2xl font-bold text-green-700">
-                        {{ resumo.pontos_obtidos }} <span class="text-sm font-normal text-gray-500">/ {{ resumo.pontos_possiveis }} pts</span>
-                    </p>
+                <div class="flex items-center gap-4 rounded-xl bg-sol-light p-4">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-sol-dark shadow-sm">
+                        <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="#FFC23D" stroke="currentColor"
+                             stroke-width="1.8" stroke-linejoin="round">
+                            <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="font-medium text-sol-dark">Pontuação oficial</p>
+                        <p class="font-heading text-3xl font-bold text-gray-900">
+                            {{ resumo.pontos_obtidos }} <span class="font-sans text-base font-normal text-gray-700">/ {{ resumo.pontos_possiveis }} pts</span>
+                        </p>
+                    </div>
                 </div>
 
-                <div class="rounded-lg border bg-gray-50 p-4">
-                    <p class="text-sm text-gray-500">Quizzes concluídos</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">
-                        {{ resumo.quizzes_respondidos }} <span class="text-sm font-normal text-gray-500">de {{ resumo.total_quizzes }}</span>
-                    </p>
+                <div class="flex items-center gap-4 rounded-xl bg-brand-light p-4">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand-dark shadow-sm">
+                        <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M8 12.5l2.8 2.8L16.5 9.5"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="font-medium text-brand-dark">Quizzes concluídos</p>
+                        <p class="font-heading text-3xl font-bold text-gray-900">
+                            {{ resumo.quizzes_respondidos }} <span class="font-sans text-base font-normal text-gray-700">de {{ resumo.total_quizzes }}</span>
+                        </p>
+                    </div>
                 </div>
 
-                <div class="rounded-lg border bg-gray-50 p-4">
-                    <p class="text-sm text-gray-500">Aproveitamento</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">
-                        {{ resumo.aproveitamento_percentual }}%
-                    </p>
+                <div class="flex items-center gap-4 rounded-xl bg-accent-light p-4">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-accent-dark shadow-sm">
+                        <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="5"/>
+                            <circle cx="12" cy="12" r="1.2" fill="currentColor"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="font-medium text-accent-dark">Aproveitamento</p>
+                        <p class="font-heading text-3xl font-bold text-gray-900">
+                            {{ resumo.aproveitamento_percentual }}%
+                        </p>
+                    </div>
                 </div>
             </div>
 
             <!-- Barra de Progresso na Jornada -->
-            <div class="mt-6">
-                <div class="flex items-center justify-between text-sm">
-                    <span class="font-medium text-gray-700">Progresso na Jornada</span>
-                    <span class="font-semibold text-green-700">{{ resumo.progresso_percentual }}%</span>
+            <div class="mt-8">
+                <div class="flex items-center justify-between gap-4">
+                    <span id="progresso-jornada" class="font-semibold text-gray-900">Progresso na Jornada</span>
+                    <span class="font-heading text-2xl font-bold text-brand-dark">{{ resumo.progresso_percentual }}%</span>
                 </div>
-                <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-gray-200">
-                    <div class="h-full rounded-full bg-green-600 transition-all" style="width: {{ resumo.progresso_percentual }}%;"></div>
+                <div class="mt-2 h-4 w-full overflow-hidden rounded-full bg-gray-200"
+                     role="progressbar" aria-labelledby="progresso-jornada"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ resumo.progresso_percentual }}">
+                    <div class="h-full rounded-full bg-gradient-to-r from-brand to-accent transition-all"
+                         style="width: {{ resumo.progresso_percentual }}%;"></div>
                 </div>
+                <p class="mt-2 text-gray-700">
+                    {% if resumo.total_quizzes and resumo.progresso_percentual == 100 %}
+                        <span aria-hidden="true">🏆</span> Jornada completa! Você mandou muito bem.
+                    {% elif resumo.quizzes_respondidos %}
+                        <span aria-hidden="true">✨</span> Continue assim: cada quiz te leva mais longe.
+                    {% else %}
+                        <span aria-hidden="true">🚀</span> Sua trilha começa aqui. Que tal o primeiro quiz?
+                    {% endif %}
+                </p>
             </div>
         </section>
         {% include "core/aluna/_fases.html" %}
     </main>
-</body>
-</html>
+{% endblock %}

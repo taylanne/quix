@@ -1,19 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nova fase · QuiX</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 text-gray-900">
-    <main class="max-w-xl mx-auto px-6 py-10">
+{% extends "base.html" %}
 
-        <a href="{% url 'fase_lista' %}" class="text-green-700 font-medium">← Voltar para as fases</a>
-        <h1 class="text-3xl font-bold mt-4 mb-2">Nova fase</h1>
+{% block title %}Nova fase · QuiX{% endblock %}
+
+{% block content %}
+    <main class="mx-auto w-full max-w-7xl px-6 py-10">
+
+        <a href="{% url 'fase_lista' %}" class="font-medium text-brand-dark">← Voltar para as fases</a>
+        <h1 class="mt-4 mb-2 font-heading text-3xl font-bold">Nova fase</h1>
         <p class="text-gray-600 mb-8">O quiz teórico e o quiz prático são criados junto com a fase.</p>
 
-        <form method="post" class="bg-white border rounded-xl p-6 shadow-sm space-y-5">
+        <form method="post" class="max-w-xl space-y-5 rounded-xl border bg-white p-6 shadow-sm">
             {% csrf_token %}
 
             {% for campo in form %}
@@ -27,11 +23,10 @@
             {% endfor %}
 
             <button type="submit"
-                    class="bg-green-700 text-white px-5 py-2 rounded-lg font-medium hover:bg-green-800 transition">
+                    class="rounded-lg bg-brand px-5 py-2 font-medium text-white transition hover:bg-brand-dark">
                 Salvar fase
             </button>
         </form>
 
     </main>
-</body>
-</html>
+{% endblock %}
