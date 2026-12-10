@@ -49,6 +49,10 @@ O QuiX é uma alternativa própria, gratuita, simples de usar e adaptada às nec
 
 ### 1. Pré-requisitos
 
+# Documentação
+A documentação técnica (arquitetura, modelo de dados, rotas, autenticação, configuração e estado atual) está em [`docs/`](docs/README.md). Para contribuir, leia o [CONTRIBUTING.md](CONTRIBUTING.md).
+
+# Como rodar
 - Git
 - Python 3.12 instalado e disponível no terminal
 
